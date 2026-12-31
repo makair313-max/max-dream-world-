@@ -39,10 +39,10 @@ export function fxSpark(cv, x, y, size = 1, tone = 'gold', layer = 'front') {
   const t = TONES[tone], S = [['3'], ['.2.', '232', '.2.'], ['..1..', '..2..', '12321', '..2..', '..1..'], ['...1...', '...2...', '..232..', '1233321', '..232..', '...2...', '...1...']][size];
   glyph(cv, S, x, y, { 1: t[1], 2: t[2], 3: t[3] }, layer);
 }
-/** Dream star, size 0 (5 px, no outline) or 1 (9 px with outline). */
+/** Dream star, size 0 (5 px, no outline) or 1 (9 px with outline). Never mirrored, so its light always comes from the top left. */
 export function fxStar(cv, x, y, size = 1, layer = 'front') {
   const S = [['..3..', '33333', '.332.', '.3.2.'], ['....o....', '...o4o...', '.ooo3ooo.', 'o4333322o', '.o33322o.', '..o332o..', '.o33o22o.', '.o3o.o2o.', '..o...o..']][size];
-  glyph(cv, S, x, y, { o: 'Y0', 1: 'Y1', 2: 'Y2', 3: 'Y3', 4: 'Y4' }, layer);
+  glyph(cv, S, x, y, { o: 'Y0', 1: 'Y1', 2: 'Y2', 3: 'Y3', 4: 'Y4' }, layer, true);
 }
 /** Sleepy Z, size 0-2. Never mirrored. */
 export function fxZ(cv, x, y, size = 1, layer = 'front') {
@@ -118,7 +118,7 @@ export function drawing(cv, rows, x, y, id = 11, rot = 0) {
   const w = rows[0].length, h = rows.length;
   rows.forEach((r, j) => { for (let i = 0; i < w; i++) { const c = PROPMAP[r[i]]; if (!c) continue; let dx = i - (w >> 1), dy = j - (h >> 1); for (let q = 0; q < ((rot % 4) + 4) % 4; q++) [dx, dy] = [-dy, dx]; cv.set(Math.round(x) + dx, Math.round(y) + dy, c[0], c[1], id, c[1] === 2 ? 'prop' : 'face'); } });
 }
-/** Night light: a crescent moon lamp on a stubby handle, held by the bottom rows. Its opening (2 px right of the middle, 1 px up)
+/** Night light: a crescent moon lamp on a stubby handle, held by the bottom rows. Its opening (2 px right of the middle, 2 px up)
  *  is the place for a twinkling fxSpark. */
 export const LAMP = ['...oooo....', '..o4443o...', '.o443oo....', 'o443o......', 'o443o......', 'o4433o...o.', 'o44333ooo3o', '.o4333332o.', '..o33322o..', '...ooooo...', '....o2o....', '....o1o....', '....ooo....'];
 /** Firework rocket, nose up, with fins and a guide stick. Held by the stick. */

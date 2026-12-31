@@ -158,14 +158,14 @@ export function paint(cv, m, id, mat, o = {}) {
   for (const [k, v] of m) { const [x, y] = unkey(k); for (const [a, b] of N) { const q = key(x + a, y + b); if (!m.has(q)) { const w = line.get(q); if (!w || v.s > w.s) line.set(q, v); } } }
   const base = (v, x, y) => { const r = mat(v, x, y); return typeof r === 'string' ? { mat: r, rel: 0 } : r; };
   if (o.outline !== false) for (const [k, v] of line) {
-    const [x, y] = unkey(k), i = cv.at(x * cv.fx, y * cv.fy); if (i < 0) continue;
+    const [x, y] = unkey(k), i = cv.at(x * cv.fx, y * cv.fy); if (i < 0 || o.skip && o.skip(v, x, y, i)) continue;
     const under = cv.kind[i] ? cv.own[i] : 0;
     if (under && o.join && o.join.ids.includes(under) && v.s <= o.join.upto) continue;
     const b = base(v, x, y), ramp = RAMPS[b.mat];
     if (under) cv.set(x, y, ramp[o.inner ?? 1], 3, id, b.mat); else cv.set(x, y, ramp[0], 2, id, b.mat);
   }
   for (const [k, v] of m) {
-    const [x, y] = unkey(k), b = base(v, x, y);
+    const [x, y] = unkey(k), b = base(v, x, y); if (o.skip && o.skip(v, x, y, cv.at(x * cv.fx, y * cv.fy))) continue;
     const nz = Math.sqrt(Math.max(0, 1 - v.nx * v.nx - v.ny * v.ny));
     let st = step(light(v.nx * cv.fx, v.ny * cv.fy, nz) + (o.bias || 0), b.mat) + (b.rel || 0);
     st = Math.max(o.min || 1, Math.min(o.max || 4, st));

@@ -1,7 +1,7 @@
 // Everything in the kit on one page, to check props and effects.
 import * as P from './props.mjs';
 import { paperize } from './raster.mjs';
-const base = { hip: [0, -15], neck: [0.5, -22], armN: { a: [-14, 2] }, armF: { a: [18, 16] }, legN: { to: [-3, -2] }, legF: { to: [3, -2] } };
+const base = { hip: [0, -15], neck: [0.5, -22], armN: { a: [-14, 2] }, armF: { a: [18, 16] }, legN: { to: [-4, -2] }, legF: { to: [4, -2] } };
 const f = o => ({ frames: [{ ...base, ...o }] });
 export const ANIMS = {
   pillow_a: { frames: [0, 30, 60, 90, 120, 150].map(a => ({ ...base, pillow: { x: 16, y: -14, a, z: 'front' } })) },

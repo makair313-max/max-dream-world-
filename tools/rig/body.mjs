@@ -43,6 +43,7 @@ export function drawMax(pose, opt = {}) {
   const ht = p.hipTwist ?? 1;
   const hpN = snap([hip[0] - side[0] * 2.3 * ht, hip[1] - side[1] * 2.3 * ht]), hpF = snap([hip[0] + side[0] * 2.3 * ht, hip[1] + side[1] * 2.3 * ht]);
 
+  const ctx = { shN, shF, hpN, hpF, neck, hip, ID };
   // a raised near knee comes out in front of the shirt hem
   const nk = limbPose(hpN, p.legN, BONE.thigh, BONE.shin, 1).j, kneeUp = (nk[0] - hpN[0]) * ux + (nk[1] - hpN[1]) * uy > -BONE.thigh * 0.55;
   const limbMat = (line, rel) => (v, x, y) => ({ mat: line.has(key(x, y)) ? 'pale' : 'blue', rel });
@@ -65,7 +66,11 @@ export function drawMax(pose, opt = {}) {
     const m = clean(sweepMask([root, k, cuff], [3, 3, 3], { capStart: true }));
     // the stripe starts below the shoulder so it never tangles with the collar
     const a0 = [root[0] + (k[0] - root[0]) * 0.35, root[1] + (k[1] - root[1]) * 0.35];
-    paint(cv, m, id, limbMat(lineKeys([a0, k, cuff]), rel), { inner: 0, max, join: { ids: [ID.torso], upto: 1.5 } });
+    // a sleeve never eats his jaw or cheek: only a hand held up to the face (and the forearm behind it) may cover the head
+    const H = p.head || {}, hx = neck[0] + (H.dx || 0), hy = neck[1] + (H.dy || 0), up = Math.abs(e[0] - hx) < 9 && e[1] < hy && e[1] > hy - 15;
+    const skip = far ? null : (v, x, y, i) => i >= 0 && cv.kind[i] && cv.own[i] === ID.head && (v.s < BONE.upper || !up && !H.rot && y > hy - 4);
+    paint(cv, m, id, limbMat(lineKeys([a0, k, cuff]), rel), { inner: 0, max, skip, join: { ids: [ID.torso], upto: 1.5 } });
+    ctx[far ? 'handF' : 'handN'] = [Math.round(e[0] + dx / l), Math.round(e[1] + dy / l)]; // for props and effects drawn after this arm
   };
   const torso = () => {
     const top = [neck[0] - ux * 1, neck[1] - uy * 1], hem = p.hem ?? 2, bot = [hip[0] - ux * hem, hip[1] - uy * hem], L = Math.hypot(top[0] - bot[0], top[1] - bot[1]);
@@ -87,7 +92,6 @@ export function drawMax(pose, opt = {}) {
     stampHead(cv, g, g.face === false ? null : FACE[h.face || 'sleepy'], hx, hy, ID.head, { rot: h.rot || 0, lean: h.lean });
   };
   const hold = () => { if (p.pillow) { const q = p.pillow; pillow(cv, q.x, q.y, q.a || 0, q); } };
-  const ctx = { shN, shF, hpN, hpF, neck, hip, ID };
   // back to front. The pillow goes in front of the body and under the near hand unless pose.pillow.z says 'back' or 'front'.
   let order = p.order || (kneeUp ? ['armF', 'legF', 'torso', 'legN', 'head', 'armN'] : ['armF', 'legF', 'legN', 'torso', 'head', 'armN']);
   if (p.pillow && !order.includes('pillow')) { order = [...order]; const z = p.pillow.z || 'mid', i = z === 'back' ? 0 : z === 'front' ? order.length : order.indexOf('armN'); order.splice(i, 0, 'pillow'); }

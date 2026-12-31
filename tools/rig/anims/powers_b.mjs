@@ -37,12 +37,12 @@ const firework = [
   armed({ ...STAND, hip: [-0.5, -14], neck: [0, -21], head: { face: 'soft' }, armN: { a: [-56, -8] }, armF: { a: [22, 34] } }, -1, 'legF'),
   armed({ ...STAND, hip: [0, -15], neck: [0, -22.5], twist: -0.4, head: { face: 'happy', hair: 'down' }, armN: { a: [60, 108] }, armF: { a: [-50, -14] } }, 0, 'armN', [6, -3, 1]),
   armed({ ...STAND, hip: [-2, -15], neck: [-4.5, -22], twist: 0.8, order: KICK, head: { face: 'awake', hair: 'fwd' }, armN: { a: [-50, -72] }, armF: { a: [100, 118] }, legF: { a: [100, -12], foot: 'down' } }, -1, 'armN', [-3, -6, 2]),
-  armed({ ...STAND, hip: [0.5, -12.8], neck: [-2, -19.4], twist: 1, head: { face: 'grit', hair: 'up' }, armN: { a: [-98, -130] }, armF: { a: [88, 94] }, legN: { to: [-3, -2] }, legF: { to: [9, -2], foot: 'heel' } }, 0, 'armN', [-6, -3, 1]),
-  { ...STAND, loose: 2, hip: [3.5, -12.5], neck: [8, -18.5], twist: -0.4, head: { face: 'grit', hair: 'back2' }, armN: { a: [98, 94] }, armF: { a: [-66, -84] }, legN: { to: [-3, -3], foot: 'toe' }, legF: { to: [9, -2] }, order: [...LIMBS, cv => rocketAt(cv, 27, -21, 1)],
+  armed({ ...STAND, hip: [0.5, -12.8], neck: [-2, -19.4], twist: 1, head: { face: 'grit', hair: 'up' }, armN: { a: [-98, -130] }, armF: { a: [88, 94] }, legN: { to: [-4, -2] }, legF: { to: [9, -2], foot: 'heel' } }, 0, 'armN', [-6, -3, 1]),
+  { ...STAND, loose: 2, hip: [3.5, -12.5], neck: [8, -18.5], twist: -0.4, head: { face: 'grit', hair: 'back2' }, armN: { a: [98, 94] }, armF: { a: [-66, -84] }, legN: { to: [-4, -3], foot: 'toe' }, legF: { to: [9, -2] }, order: [...LIMBS, cv => rocketAt(cv, 27, -21, 1)],
     fx: [cv => P.fxArc(cv, 5, -17, 20, -160, -32, 4, 'gold', 'back'), tail(26, -21, 6, 0, [])] },
   { ...STAND, loose: 2, hip: [5.5, -13], neck: [10.5, -18.5], twist: -0.5, head: { face: 'awake', hair: 'fwd' }, armN: { a: [50, 24] }, armF: { a: [-92, -64] }, legN: { a: [-40, -86], foot: 'down' }, legF: { to: [9, -2] }, order: [...LIMBS, cv => rocketAt(cv, 37, -22, 1)],
     fx: [tail(36, -22, 8, 1, [[13, 0, 1]])] },
-  { ...STAND, hip: [3, -14], neck: [4.5, -21], twist: 0.6, head: { hair: 'back' }, armN: { a: [-34, -6] }, armF: { a: [34, 50] }, legN: { to: [-3, -2] }, legF: { to: [7, -4] }, fx: [spark(46, -25, 2)] },
+  { ...STAND, hip: [3, -14], neck: [4.5, -21], twist: 0.6, head: { hair: 'back' }, armN: { a: [-34, -6] }, armF: { a: [34, 50] }, legN: { to: [-4, -2] }, legF: { to: [7, -4] }, fx: [spark(46, -25, 2)] },
   { ...STAND, hip: [0, -14.5], neck: [0.5, -21.5], head: { face: 'happy', hair: 'down' }, armN: { a: [-12, 6] }, armF: { a: [20, 22] }, fx: [spark(46, -25, 1)] },
 ];
 

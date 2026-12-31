@@ -56,8 +56,8 @@ const lotus = i => { const d = DRIFT[(i + 4) % 5], h = -15 + d, breathe = [0, 0,
   return { hip: [0, h], neck: [[0.5, 0.5, 0, 0, 0.5][i], h - 7 - breathe], twist: 1, hipTwist: 0, head: { face: 'content', hair: ['down', 'up', 'rest', 'down', 'rest'][i], dx: [0, 0.5, 1, 0, -0.5][i] }, armN: { to: [-9, h + 1.5], bend: 1 }, armF: { to: [10, h + 1.5], bend: -1 },
     hem: 1, legN: { a: [-56, 98], foot: 'flat' }, legF: { a: [56, -68], foot: 'flatBack' }, order: ['legF', 'legN', 'torso', 'armF', 'head', 'armN'], fx: [soap(0, -21.5 + DRIFT[i], WIDE[i], TALL[i])] }; };
 const bubble = [
-  { hip: [-0.5, -15], neck: [-0.5, -22.5], head: { face: 'puff' }, armN: { a: [-18, 8] }, armF: { a: [24, 30] }, legN: { to: [-3, -2] }, legF: { to: [3, -2] }, fx: [cv => glyph(cv, ['..44..', '.4..2.', '4....2', '4....2', '.2..2.', '..22..'], 10, -23, { 4: 'I4', 2: 'I2' }, 'back', true)] },
-  { hip: [0, -14.8], neck: [2, -21.4], hipTwist: 0.7, head: { face: 'blow', hair: 'fwd' }, armN: { a: [-42, -20] }, armF: { a: [14, 34] }, legN: { to: [-3, -3], foot: 'toe' }, legF: { to: [3, -2] }, fx: [soap(20, -24, 9.3)] },
+  { hip: [-0.5, -15], neck: [-0.5, -22.5], head: { face: 'puff' }, armN: { a: [-18, 8] }, armF: { a: [24, 30] }, legN: { to: [-4, -2] }, legF: { to: [4, -2] }, fx: [cv => glyph(cv, ['..44..', '.4..2.', '4....2', '4....2', '.2..2.', '..22..'], 10, -23, { 4: 'I4', 2: 'I2' }, 'back', true)] },
+  { hip: [0, -14.8], neck: [2, -21.4], hipTwist: 0.7, head: { face: 'blow', hair: 'fwd' }, armN: { a: [-42, -20] }, armF: { a: [14, 34] }, legN: { to: [-4, -3], foot: 'toe' }, legF: { to: [4, -2] }, fx: [soap(20, -24, 9.3)] },
   { hip: [0, -17], neck: [0.5, -24], head: { face: 'smile', hair: 'down' }, armN: { a: [-70, -120] }, armF: { a: [70, 120] }, legN: { a: [-62, 40], foot: 'toe' }, legF: { a: [62, -48], foot: 'toe' }, fx: [soap(0, -21.5, 20.8)] },
   ...[0, 1, 2, 3, 4].map(lotus),
 ];

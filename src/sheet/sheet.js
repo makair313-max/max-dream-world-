@@ -44,7 +44,7 @@
       const mid = clipX;
       if (power !== 'none' && POWERS[power].glow) { o.globalAlpha = pulse ? 1 : 0.75; sheet.drawGlow(o, id, mid, gy, POWERS[power].glow); o.globalAlpha = 1; }
       sheet.draw(o, id, mid, gy, power);
-      if (state.box && a.box) { const [bx, by, bw, bh] = a.box; o.strokeStyle = '#FF3E7F'; o.lineWidth = 1; o.strokeRect(mid - bw / 2 + bx + 0.5, (a.ceiling ? gy : gy + by - bh) + 0.5, bw - 1, bh - 1); }
+      if (state.box && a.box) { const [b0, by, bw, bh] = a.boxes ? a.boxes[i] : a.box, bx = state.face === 'R' ? b0 : -b0; o.strokeStyle = '#FF3E7F'; o.lineWidth = 1; o.strokeRect(mid - bw / 2 + bx + 0.5, (a.ceiling ? gy : gy + by - bh) + 0.5, bw - 1, bh - 1); }
       x.drawImage(off, 0, 0, w, h, ox, oy, w * scale, h * scale);
     };
     x.imageSmoothingEnabled = false;

@@ -5,7 +5,7 @@ import { stamp } from '../raster.mjs';
 import { FEET } from '../head.mjs';
 
 const pose = o => ({ ...STAND, ...o });
-const TIPTOE = { legN: { to: [-3, -3], foot: 'toe' }, legF: { to: [3, -3], foot: 'toe' } };
+const TIPTOE = { legN: { to: [-4, -3], foot: 'toe' }, legF: { to: [4, -3], foot: 'toe' } };
 
 /** A little dust cloud rolling away along the ground: side = which way, age 0 (kicked up), 1 (rolling), 2 (last wisps). */
 const DUST = [['.##..', '####.', '#####', '.####'], ['.##.....', '####..##', '####.###', '.##..##.'], ['.##.....', '##......', '......##', '.....##.']];
@@ -48,7 +48,7 @@ const yawn = [
   pose({ neck: [0.5, -21.5], armN: { a: [-24, 20] }, armF: { a: [26, 46] }, head: { hair: 'up', face: 'half', dx: 1 } }),
   pose({ neck: [0.5, -22.5], armN: { a: [-76, -116] }, armF: { a: [76, 116] }, head: { hair: 'down', face: 'yawn1', dx: -1 } }),
   pose({ hip: [0.5, -15.5], neck: [-1, -23], armN: { a: [-115, -145] }, armF: { a: [115, 145] }, ...TIPTOE, head: { hair: 'down', face: 'yawn' } }),
-  pose({ hip: [1, -16], neck: [-1, -24], armN: { a: [-120, -138] }, armF: { a: [126, 146] }, ...TIPTOE, head: { hair: 'back', face: 'yawn' }, fx: [tear(-3, -2)] }),
+  pose({ hip: [1, -15.6], neck: [-1, -23.6], armN: { a: [-120, -138] }, armF: { a: [126, 146] }, ...TIPTOE, head: { hair: 'back', face: 'yawn' }, fx: [tear(-3, -2)] }),
   pose({ hip: [0.5, -15], neck: [0, -22], armN: { a: [-85, -105] }, armF: { a: [80, 174] }, head: { hair: 'up', face: 'yawn' }, fx: [tear(-3, -2)] }),
   pose({ neck: [0.5, -22], armN: { a: [-38, -30] }, armF: { a: [60, 215] }, order: ['legF', 'legN', 'torso', 'head', 'armF', fist(2, -24), 'armN'], head: { hair: 'rest', face: 'yawn1' }, fx: [tear(-3, -2)] }),
   pose({ neck: [0.5, -21.5], armN: { a: [-18, 0] }, armF: { a: [30, 45] }, head: { hair: 'up', face: 'content', dx: 1 } }),
@@ -91,7 +91,7 @@ const HUG = [[
 ], [
   '......oo..........', '....oo23c.........', '...o2c33333oooo...', '..o2b33cccc333okk.', '.o2b33o2222cccrrrk', '.oooooooooo222qrrk', '...........oooqqrk', '..............kkk.',
 ]];
-const stood = (cv, c) => { stamp(cv, FEET.flat, 3, -2, c.ID.footF, { rel: -1 }); stamp(cv, FEET.flat, -3, -2, c.ID.footN); };
+const stood = (cv, c) => { stamp(cv, FEET.flat, 4, -2, c.ID.footF, { rel: -1 }); stamp(cv, FEET.flat, -4, -2, c.ID.footN); };
 const hug = (y, head) => pose({ neck: [2, y], head, order: [stood, ink(FOLD, -9, -8, 'legN'), 'head', ink(HUG, -9, y - 1, 'armN')] });
 const crouch = [
   pose({ hip: [-2, -11], neck: [0.5, -18], hem: 1, hipTwist: 0.8, armN: { a: [-34, -10] }, armF: { a: [34, 60] }, head: { hair: 'up', face: 'half' } }),

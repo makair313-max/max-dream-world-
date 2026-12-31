@@ -41,6 +41,41 @@ export const HEAD = {
       '....kqrrrrrk...',
       '.....kkkkkk....',
     ],
+    // upside down: his face is up and the tufts hang, so the light reaches the fringe first and the tufts last
+    underBack: [
+      '.....00........',
+      '....0210..00...',
+      '.00.022000110..',
+      '.020222222110..',
+      '..022222221110.',
+      '.00232222221110',
+      '033333232221110',
+      '.04443332322210',
+      '.0344334332210.',
+      '.0033qq32qq20..',
+      '..kqrrrrrrrrk..',
+      '..kqrrrrrrrrk..',
+      '...krrrrrrrqk..',
+      '....krrrrrqk...',
+      '.....kkkkkk....',
+    ],
+    underFace: [
+      '.....00........',
+      '....0120..00...',
+      '.00.011000220..',
+      '.010111222220..',
+      '..011122222220.',
+      '.00111222222330',
+      '011122222323330',
+      '.01122232334440',
+      '.0112233443340.',
+      '.0012qq23qr30..',
+      '..kqrrrrrrrrk..',
+      '..kqrrrrrrrsk..',
+      '...kqrrrrrrsk..',
+      '....kqrrrrrk...',
+      '.....kkkkkk....',
+    ],
   },
   // seen from behind, for climbing: same outline and tufts, hair down to the nape, both ears
   back: {
@@ -86,7 +121,7 @@ function relight(rows, sx) {
   const level = (x, y, sy) => { let nx = (x - 7) / 8.5, ny = (y - 6) / 7.5; const q = Math.hypot(nx, ny); if (q > 0.97) { nx *= 0.97 / q; ny *= 0.97 / q; } return 1.7 + 1.4 * (nx * sx * 0.52 + ny * sy * 0.62 + Math.sqrt(1 - nx * nx - ny * ny) * 0.59); };
   return rows.map((r, y) => [...r].map((c, x) => '1234'.includes(c) ? String(Math.max(1, Math.min(4, Math.round(+c - level(x, y, -1) + level(x, y, 1))))) : c).join(''));
 }
-for (const v of Object.values(HEAD)) { v.underBack = relight(v.litBack, -1); v.underFace = relight(v.litFace, 1); }
+for (const v of Object.values(HEAD)) { v.underBack ||= relight(v.litBack, -1); v.underFace ||= relight(v.litFace, 1); }
 
 // Faces are laid over the head: row number -> pixels. Lids 9, lashes 10, iris 11, nose and cheeks 12, mouth 12-13.
 // Both eyes always sit on the same rows and mirror each other. Outer corners droop: drowsy, never angry.
@@ -104,7 +139,7 @@ export const FACE = {
   happy: { 10: '.....ee..ee', 11: '....e..rr..e', 12: '...c..mmmm.c', 13: '.......nn' },
   joy: { 10: '.....ee..ee', 11: '....e..rr..e', 12: '...c.mmmmm.c', 13: '......nnn' },
   hurt: { 9: '....e......e', 10: '.....ee..ee', 11: '....e......e', 12: '......mmmm', 13: '......nnnn' },
-  grit: { 9: '....qee..eeq', 10: '....qqE..Eqq', 11: '.....wE..wE', 12: '...c....q..c', 13: '......mmm' },
+  grit: { 9: '....qee..eeq', 10: '....qqE..Eqq', 11: '.....wE..wE', 12: '...c....q..c', 13: '......www' },
   blow: { 9: '....qqq..qqq', 10: '....qee..eeq', 11: '....ewE..wEe', 12: '...cc...mm.c', 13: '...cc...mm' },
   puff: { 9: '....qqq..qqq', 10: '....eee..eee', 11: '...cc......cc'.slice(0, 12), 12: '...ccc..p.cc', 13: '....c..pp.c' },
 };

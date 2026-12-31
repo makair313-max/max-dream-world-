@@ -44,11 +44,12 @@ function check(tag, a, i, cv, flip, ceiling) {
 for (const [name, a] of Object.entries(ANIMS)) for (const ceiling of a.ceilingToo ? [false, true] : [false]) {
   const key = ceiling ? name + '_ceiling' : name, out = { label: ceiling ? a.label + ' (ceiling)' : a.label, group: ceiling ? 'ceiling' : a.group, note: ceiling ? '' : a.note || '', R: [], L: [], box: a.box || null };
   if (ceiling) { out.ceiling = true; out.power = 'gravity'; }
+  if (a.frames.some(p => p.box)) out.boxes = a.frames.map(p => p.box || a.box); // some frames bring their own hitbox
   for (const k of ['power', 'loop', 'seq', 'speed', 'hold', 'ground', 't', 'props']) if (a[k] !== undefined && !(ceiling && k === 'power')) out[k] = a[k];
   if (a.t && a.t.length !== a.frames.length) problems.push(`${key}: ${a.t.length} timings for ${a.frames.length} frames`);
   for (const flip of [false, true]) a.frames.forEach((p, i) => {
     const cv = drawMax(p, { flip, ceiling }); const e = check(key, a, i, cv, flip, ceiling);
-    if (a.box && !flip) { const [bx, by, bw, bh] = a.box; if (bx - bw / 2 < e.l - 1 || bx + bw / 2 > e.r + 2 || by - bh < e.high) notes.push(`${key}[${i}]: hitbox reaches past the drawing (${e.l}..${e.r}, top ${e.high})`); }
+    if (a.box) { const [b0, by, bw, bh] = p.box || a.box, bx = flip ? -b0 : b0; if (bx - bw / 2 < e.l - 1 || bx + bw / 2 > e.r + 2 || by - bh < e.high) notes.push(`${key}[${i}]${flip ? ' L' : ' R'}: hitbox reaches past the drawing (${e.l}..${e.r}, top ${e.high})`); }
     let x0 = W, x1 = 0, y0 = H, y1 = 0; for (let s = 0; s < W * H; s++) if (cv.idx[s]) { const x = s % W, y = s / W | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     const w = x1 - x0 + 1, h = y1 - y0 + 1, px = new Uint8Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) px[y * w + x] = cv.idx[(y + y0) * W + x + x0];
     const f = [w, h, OX - x0, ceiling ? OY - y0 : OY - y0 + 1, encode(px)], sig = f.join('|'); if (!seen.has(sig)) { seen.set(sig, frames.length); frames.push(f); }
