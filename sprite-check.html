@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Max sprite check</title>
+<meta name="claude:search" content="Sprite check page for the pixel-art platformer MAX: LOST IN DREAMS. Shows every animation of the hero Max playing at normal size and at 4x zoom, with a moving test scene, frame-by-frame strips, both facings, the pajama colors of all ten powers and hitboxes. Night-sky look with blue striped pajama colors. A sprite sheet viewer, also called an animation gallery or character model sheet.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Nunito+Sans:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="src/sheet/sheet.css">
+</head>
+<body>
+<header>
+  <canvas id="scene" aria-label="Max walking, running, jumping and swinging his pillow across a dream meadow at night"></canvas>
+  <div class="title">
+    <h1>Max sprite check</h1>
+    <p>Every animation, playing at normal size and at 4x zoom. Tap any frame in a strip to freeze it and step through.</p>
+  </div>
+</header>
+<nav id="bar" aria-label="Playback controls">
+  <button id="play" type="button">Pause</button>
+  <div class="seg" id="face" role="group" aria-label="Facing"><button type="button" data-v="L">Left</button><button type="button" data-v="R" class="on">Right</button></div>
+  <div class="seg" id="speed" role="group" aria-label="Speed"><button type="button" data-v="1" class="on">Full speed</button><button type="button" data-v="0.5">Half</button><button type="button" data-v="0.2">Slow</button></div>
+  <label>Pajamas <select id="power"></select></label>
+  <label>Backdrop <select id="back"><option value="night">Night</option><option value="day">Meadow day</option><option value="dark">Closet dark</option><option value="snow">Snow</option></select></label>
+  <label class="check"><input type="checkbox" id="box"> Hitbox</label>
+</nav>
+<main id="groups"></main>
+<footer><p id="count"></p></footer>
+<script src="src/sprites/palette.js"></script>
+<script src="src/sprites/sprites.js"></script>
+<script src="src/sprites/max.js"></script>
+<script src="src/sheet/sheet.js"></script>
+</body>
+</html>
