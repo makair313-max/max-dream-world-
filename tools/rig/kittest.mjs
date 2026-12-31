@@ -11,5 +11,5 @@ export const ANIMS = {
   fx1: f({ fx: [c => P.fxBubble(c, 0, -18, 19, 21, 0), c => P.fxSpark(c, 20, -40, 3), c => P.fxSpark(c, 26, -30, 2, 'ice'), c => P.fxStar(c, 27, -18, 1), c => P.fxStar(c, 27, -8, 0)] }),
   fx2: f({ fx: [c => P.fxFlame(c, -6, -6, 180, 14, 7, 0), c => P.fxFlame(c, -6, -14, 180, 14, 7, 1), c => P.fxClock(c, 20, -20, 11, 40), c => P.fxZ(c, 16, -40, 2), c => P.fxZ(c, 24, -46, 1)] }),
   fx3: f({ fx: [c => P.fxArc(c, 0, -16, 20, -100, 40, 6), c => P.fxPuff(c, -16, -4, 4, 0), c => P.fxPuff(c, -24, -4, 4, 0.7), c => P.fxFlake(c, 28, -30, 2), c => P.fxRing(c, 0, -18, 24, 'V2', { dash: [20, 10] })] }),
-  lamp: f({ armF: { a: [120, 160] }, order: ['armF', 'legF', 'legN', 'torso', 'head', 'armN', c => { P.drawing(c, P.LAMP, 16, -28); P.drawing(c, P.ROCKET, 24, -10); P.drawing(c, P.ROCKET, 34, -10, 11, 1); }] }),
+  lamp: f({ armF: { a: [120, 160] }, order: ['armF', 'legF', 'legN', 'torso', 'head', 'armN', c => { P.drawing(c, P.LAMP, 13, -34); P.drawing(c, P.ROCKET, 24, -10); P.drawing(c, P.ROCKET, 34, -10, 11, 1); }], fx: [c => P.fxSpark(c, 15, -35, 1)] }),
 };

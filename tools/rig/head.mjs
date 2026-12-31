@@ -95,6 +95,10 @@ export const FACE = {
   half: { 9: '....qqq..qqq', 10: '....qee..eeq', 11: '....eEE..EEe', 12: '...c....q..c', 13: '.......pp' },
   closed: { 9: '....qqq..qqq', 10: '....qqq..qqq', 11: '....eee..eee', 12: '...c....q..c', 13: '.......pp' },
   awake: { 9: '.....ee..ee', 10: '....ewE..wEe', 11: '.....wE..wE', 12: '...c....q..c', 13: '.......pp' },
+  // three small closed-mouth smiles: eyes sleepy, eyes open, eyes shut
+  soft: { 9: '....qqq..qqq', 10: '....qee..eeq', 11: '....ewE..wEe', 12: '...c..p..p.c', 13: '.......pp' },
+  smile: { 9: '.....ee..ee', 10: '....ewE..wEe', 11: '.....wE..wE', 12: '...c..p..p.c', 13: '.......pp' },
+  content: { 9: '....qqq..qqq', 10: '....qqq..qqq', 11: '....eee..eee', 12: '...c..p..p.c', 13: '.......pp' },
   yawn1: { 9: '....qqq..qqq', 10: '....qqq..qqq', 11: '....eee..eee', 12: '...c...mm..c', 13: '.......mm' },
   yawn: { 9: '....qqq..qqq', 10: '....eee..eee', 11: '......mmmm', 12: '...c..mmmm.c', 13: '......nnnn' },
   happy: { 10: '.....ee..ee', 11: '....e..rr..e', 12: '...c..mmmm.c', 13: '.......nn' },
@@ -118,14 +122,20 @@ export const FEET = {
 };
 
 /** Hair bounce. The hair keeps its drawing; only the loose tufts on top slide by a pixel or two, or lift and settle. */
-const cache = new Map();
+const cache = new WeakMap(); // view -> state -> bounced view
 export function hairState(view, state = 'rest') {
   if (state === 'rest' || !state) return view;
-  const k = view.at.join() + view.litBack[1] + state; if (cache.has(k)) return cache.get(k);
+  if (!cache.has(view)) cache.set(view, new Map());
+  const mine = cache.get(view); if (mine.has(state)) return mine.get(state);
   const [H, V] = { back: [[-1, -1, -1], 0], back2: [[-2, -2, -1, -1], 0], fwd: [[1, 1, 1], 0], up: [[], 1], up2: [[], 2], down: [[], -1], upback: [[-1, -1, -1], 1] }[state] || [[], 0];
   const slide = (r, d) => { const n = r.length; return d < 0 ? (r + '.'.repeat(-d)).slice(-d).padEnd(n, '.') : d > 0 ? ('.'.repeat(d) + r).slice(0, n + 2) : r; };
   const pad = Math.max(0, -Math.min(0, ...H));
-  const make = rows => { let r = rows.map(x => '.'.repeat(pad) + x).map((x, i) => H[i] ? slide(x, H[i]) : x); if (V > 0) for (let q = 0; q < V; q++) r = [...r.slice(0, 2 + q), r[1 + q], ...r.slice(2 + q)]; if (V < 0) r = [...r.slice(0, 1), ...r.slice(2)]; return r; };
+  const make = rows => { let r = rows.map(x => '.'.repeat(pad) + x).map((x, i) => H[i] ? slide(x, H[i]) : x); if (V > 0) {
+      // the tufts stretch from the root: main tuft first, the small front tuft one pixel less
+      const c = pad + (H[1] || 0), none = '.'.repeat(r[1].length), grow = '.'.repeat(4 + c) + r[2].slice(4 + c, 8 + c), top = r[1].slice(0, 8 + c), front = x => none.slice(0, 1) + x.slice(9 + c);
+      r = V === 1 ? [r[0], r[1], grow + front(r[2]), ...r.slice(2)] : [r[0], (top + none).slice(0, none.length), grow + front(r[1]), grow + front(r[2]), ...r.slice(2)];
+    }
+    if (V < 0) r = [...r.slice(0, 1), ...r.slice(2)]; return r; };
   const o = { ...view, at: [view.at[0] + pad, view.at[1] + V], faceShift: [pad, V] }; for (const m of ['litBack', 'litFace', 'underBack', 'underFace']) if (view[m]) o[m] = make(view[m]);
-  cache.set(k, o); return o;
+  mine.set(state, o); return o;
 }

@@ -39,10 +39,10 @@ export function fxSpark(cv, x, y, size = 1, tone = 'gold', layer = 'front') {
   const t = TONES[tone], S = [['3'], ['.2.', '232', '.2.'], ['..1..', '..2..', '12321', '..2..', '..1..'], ['...1...', '...2...', '..232..', '1233321', '..232..', '...2...', '...1...']][size];
   glyph(cv, S, x, y, { 1: t[1], 2: t[2], 3: t[3] }, layer);
 }
-/** Chunky five-point dream star with outline, size 0 (5 px) or 1 (7 px). */
+/** Dream star, size 0 (5 px, no outline) or 1 (9 px with outline). */
 export function fxStar(cv, x, y, size = 1, layer = 'front') {
-  const S = [['..3..', '33333', '.332.', '.3.2.'], ['...o...', '..o3o..', 'oo333oo', 'o33322o', '.o322o.', '.o3o2o.', 'oo...oo']][size];
-  glyph(cv, S, x, y, { o: 'Y0', 1: 'Y1', 2: 'Y2', 3: 'Y3' }, layer);
+  const S = [['..3..', '33333', '.332.', '.3.2.'], ['....o....', '...o4o...', '.ooo3ooo.', 'o4333322o', '.o33322o.', '..o332o..', '.o33o22o.', '.o3o.o2o.', '..o...o..']][size];
+  glyph(cv, S, x, y, { o: 'Y0', 1: 'Y1', 2: 'Y2', 3: 'Y3', 4: 'Y4' }, layer);
 }
 /** Sleepy Z, size 0-2. Never mirrored. */
 export function fxZ(cv, x, y, size = 1, layer = 'front') {
@@ -66,10 +66,20 @@ export function fxArc(cv, x, y, r, a0, a1, thick = 4, tone = 'sky', layer = 'fro
     dot(cv, x + i, y + j, t[k < w * 0.34 ? 3 : k < w * 0.7 ? 2 : 1], layer);
   }
 }
-/** One-pixel ring, dash = [on, off] in degrees. */
+/** Closed one-pixel outline of an ellipse as an ordered list, without corner doubles. */
+function ellipse(x, y, rx, ry) {
+  const l = [], n = Math.ceil(Math.max(rx, ry) * 10);
+  for (let k = 0; k < n; k++) { const a = k / n * 2 * Math.PI, p = [Math.round(x + Math.cos(a) * rx), Math.round(y + Math.sin(a) * ry), a], q = l[l.length - 1]; if (!q || q[0] !== p[0] || q[1] !== p[1]) l.push(p); }
+  if (l.length > 1 && l[0][0] === l[l.length - 1][0] && l[0][1] === l[l.length - 1][1]) l.pop();
+  for (let i = 0; i < l.length; i++) { const p = l[(i + l.length - 1) % l.length], q = l[(i + 1) % l.length]; if (Math.abs(p[0] - q[0]) === 1 && Math.abs(p[1] - q[1]) === 1) { l.splice(i, 1); i--; } }
+  return l;
+}
+/** One-pixel ring, dash = [on, off] in degrees, turn = rotates the dashes, sx/sy squash it, arc = [from, to] draws only that part. */
 export function fxRing(cv, x, y, r, color, o = {}) {
-  const seen = new Set(), n = Math.ceil(r * 8);
-  for (let k = 0; k < n; k++) { const a = k / n * 360; if (o.dash && (a + (o.turn || 0)) % (o.dash[0] + o.dash[1]) >= o.dash[0]) continue; const px = Math.round(x + Math.cos(R(a)) * r * (o.sx ?? 1)), py = Math.round(y + Math.sin(R(a)) * r * (o.sy ?? 1)), q = px + ',' + py; if (!seen.has(q)) { seen.add(q); dot(cv, px, py, color, o.layer || 'back'); } }
+  for (const [px, py, t] of ellipse(x, y, r * (o.sx ?? 1), r * (o.sy ?? 1))) {
+    const a = (t * 180 / Math.PI + 360) % 360; if (o.arc) { const w = ((a - o.arc[0]) % 360 + 360) % 360; if (w > o.arc[1] - o.arc[0]) continue; }
+    if (o.dash && ((a + (o.turn || 0)) % 360 + 360) % 360 % (o.dash[0] + o.dash[1]) >= o.dash[0]) continue; dot(cv, px, py, color, o.layer || 'back');
+  }
 }
 /** Flame jet from (x, y) pointing along a (degrees, 0 = right, 90 = down). phase flickers it. */
 export function fxFlame(cv, x, y, a, len = 12, width = 5, phase = 0, layer = 'back') {
@@ -82,10 +92,9 @@ export function fxFlame(cv, x, y, a, len = 12, width = 5, phase = 0, layer = 'ba
 }
 /** Soap bubble around something: crisp rim, bright crescent top left, small glint bottom right. Inside stays see-through. */
 export function fxBubble(cv, x, y, rx, ry, wob = 0, layer = 'front') {
-  const ax = rx + Math.sin(wob) * 0.8, ay = ry - Math.sin(wob) * 0.8, seen = new Set(), n = Math.ceil(Math.max(ax, ay) * 9);
-  const put = (px, py, c) => dot(cv, px, py, c, layer);
-  for (let k = 0; k < n; k++) { const a = k / n * 2 * Math.PI, px = Math.round(x + Math.cos(a) * ax), py = Math.round(y + Math.sin(a) * ay), q = px + ',' + py; if (seen.has(q)) continue; seen.add(q); const l = -Math.cos(a) * 0.6 * cv.fx - Math.sin(a) * 0.8 * cv.fy; put(px, py, l > 0.5 ? 'I4' : l > -0.35 ? 'I2' : 'I1'); }
-  for (let k = 0; k < n; k++) { const a = k / n * 2 * Math.PI, l = -Math.cos(a) * 0.6 * cv.fx - Math.sin(a) * 0.8 * cv.fy; if (l > 0.8) put(Math.round(x + Math.cos(a) * (ax - 2.6)), Math.round(y + Math.sin(a) * (ay - 2.6)), 'I4'); if (l < -0.93) put(Math.round(x + Math.cos(a) * (ax - 2.4)), Math.round(y + Math.sin(a) * (ay - 2.4)), 'I3'); }
+  const ax = rx + Math.sin(wob) * 0.8, ay = ry - Math.sin(wob) * 0.8, lit = a => -Math.cos(a) * 0.6 * cv.fx - Math.sin(a) * 0.8 * cv.fy;
+  for (const [px, py, a] of ellipse(x, y, ax, ay)) { const l = lit(a); dot(cv, px, py, l > 0.5 ? 'I4' : l > -0.35 ? 'I2' : 'I1', layer); }
+  for (const [px, py, a] of ellipse(x, y, ax - 2.5, ay - 2.5)) { const l = lit(a); if (l > 0.8) dot(cv, px, py, 'I4', layer); else if (l < -0.93) dot(cv, px, py, 'I3', layer); }
 }
 /** Snowflake, size 0-2. */
 export function fxFlake(cv, x, y, size = 1, layer = 'front') {
@@ -109,7 +118,8 @@ export function drawing(cv, rows, x, y, id = 11, rot = 0) {
   const w = rows[0].length, h = rows.length;
   rows.forEach((r, j) => { for (let i = 0; i < w; i++) { const c = PROPMAP[r[i]]; if (!c) continue; let dx = i - (w >> 1), dy = j - (h >> 1); for (let q = 0; q < ((rot % 4) + 4) % 4; q++) [dx, dy] = [-dy, dx]; cv.set(Math.round(x) + dx, Math.round(y) + dy, c[0], c[1], id, c[1] === 2 ? 'prop' : 'face'); } });
 }
-/** Night light: a little crescent-moon lamp on a handle. */
-export const LAMP = ['..oooo..', '.o4433o.', 'o443ooo.', 'o43o....', 'o43o....', 'o433ooo.', '.o3322o.', '..oooo..'];
-/** Firework rocket, nose up. */
-export const ROCKET = ['..q..', '.qaq.', 'qabaq', 'qwfwq', 'qabaq', 'qwfwq', 'qabaq', '.qqq.'];
+/** Night light: a crescent moon lamp on a stubby handle, held by the bottom rows. Its opening (2 px right of the middle, 1 px up)
+ *  is the place for a twinkling fxSpark. */
+export const LAMP = ['...oooo....', '..o4443o...', '.o443oo....', 'o443o......', 'o443o......', 'o4433o...o.', 'o44333ooo3o', '.o4333332o.', '..o33322o..', '...ooooo...', '....o2o....', '....o1o....', '....ooo....'];
+/** Firework rocket, nose up, with fins and a guide stick. Held by the stick. */
+export const ROCKET = ['...q...', '..qaq..', '.qabaq.', '.qwwvq.', '.qabaq.', '.qwwvq.', 'qaabaaq', 'qaqqqaq', '.q.1.q.', '...1...', '...1...', '...1...'];

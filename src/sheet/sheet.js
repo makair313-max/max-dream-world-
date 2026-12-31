@@ -2,9 +2,9 @@
 {
   const G = window.MAXGAME, sheet = new G.spriteTools.Sheet(G.sprites.max), A = sheet.anims, POWERS = G.palette.POWERS;
   const $ = s => document.querySelector(s), DPR = Math.max(1, Math.round(window.devicePixelRatio || 1)), CSS = 1 / (window.devicePixelRatio || 1);
-  const state = { play: !matchMedia('(prefers-reduced-motion: reduce)').matches, face: 'R', speed: 1, power: 'auto', back: 'night', box: false };
+  const state = { play: !matchMedia('(prefers-reduced-motion: reduce)').matches, face: 'R', speed: 1, power: 'auto', back: 'day', box: false };
   const BACK = {
-    night: ['#1a2560', '#16204f', '#3d57a8', '#2a3c80'], day: ['#6EC6E6', '#7fd0ea', '#8FD694', '#5fae72'],
+    day: ['#8ED6EE', '#9BDCF1', '#8FD694', '#5fae72'], night: ['#2b2350', '#261f47', '#6b5a9e', '#473a75'],
     dark: ['#15132a', '#110f22', '#3B2F5C', '#261f3e'], snow: ['#8FB8DE', '#9cc3e6', '#DFF3FF', '#b5d2ea'],
   };
   const GROUPS = [
@@ -58,7 +58,7 @@
     const css = c.box.clientWidth; if (!css) return; const b = c.b, dev = Math.floor(css / CSS), h = b.up + b.down, small = b.half * 2;
     c.stack = dev < (b.half * 2 * 4 + small) * DPR;
     c.wide = c.stack ? Math.ceil(dev / (4 * DPR)) : Math.ceil((dev - small * DPR) / (4 * DPR));
-    c.cv.width = dev; c.cv.height = h * (c.stack ? 5 : 4) * DPR; c.cv.style.width = dev * CSS + 'px'; c.cv.style.height = c.cv.height * CSS + 'px';
+    c.box.classList.toggle('stack', c.stack); c.cv.width = dev; c.cv.height = h * (c.stack ? 5 : 4) * DPR; c.cv.style.width = dev * CSS + 'px'; c.cv.style.height = c.cv.height * CSS + 'px';
     drawCard(c, true);
   }
   function thumbs(c) {
@@ -74,7 +74,7 @@
       const names = Object.keys(A).filter(n => A[n].group === g); if (!names.length) continue;
       const s = document.createElement('section'); s.innerHTML = '<h2></h2><p></p><div class="grid"></div>'; s.children[0].textContent = title; s.children[1].textContent = text; root.append(s);
       for (const n of names) {
-        const a = A[n], el = document.createElement('article'); el.innerHTML = '<div class="cap"><h3></h3><span></span></div><p></p><div class="stage"><canvas></canvas></div><div class="strip" tabindex="-1"></div>';
+        const a = A[n], el = document.createElement('article'); el.innerHTML = '<div class="cap"><h3></h3><span></span></div><p></p><div class="stage"><canvas></canvas><b class="one">1x</b><b class="four">4x</b></div><div class="strip" tabindex="-1"></div>';
         el.querySelector('h3').textContent = a.label; el.querySelector('p').textContent = a.note || ''; s.lastChild.append(el);
         const c = { a, b: bounds(a), el, box: el.querySelector('.stage'), cv: el.querySelector('canvas'), off: document.createElement('canvas'), tick: 0, dist: 0, frozen: -1, seen: true, label: el.querySelector('.cap span'), strip: [] };
         c.cx = c.cv.getContext('2d');
@@ -92,7 +92,7 @@
   const scene = $('#scene'), sx = scene.getContext('2d'), low = document.createElement('canvas'), lx = low.getContext('2d');
   const stars = Array.from({ length: 90 }, (_, i) => [(i * 97 + (i * i * 31) % 211) % 640, (i * 53 + (i * i * 17) % 97) % 150, i % 7]);
   const hero = { x: 40, y: 0, vx: 0, vy: 0, dir: 1, act: 'walk', tick: 0, left: 0, step: 0 };
-  const PLAN = [['walk', 150], ['run', 120], ['jump', 0], ['run', 60], ['swing', 0], ['idle', 110], ['turn', 0], ['run', 130], ['jump', 0], ['walk', 90], ['crouch', 40], ['idle', 60], ['turn', 0]];
+  const PLAN = [['walk', 150], ['run', 120], ['jump', 0], ['run', 60], ['swing', 0], ['idle', 110], ['turn', 0], ['run', 130], ['jump', 0], ['walk', 90], ['crouch', 40], ['idle', 60], ['turn', 0]].filter(p => A[p[0]]);
   function setAct(n) { hero.act = n; hero.tick = 0; }
   const lenOf = n => { const a = A[n], t = ticksOf(a); return (a.seq || t.map((_, i) => i)).reduce((s, i) => s + t[i], 0); };
   function plan() { const [n, d] = PLAN[hero.step++ % PLAN.length]; hero.left = d || lenOf(n); if (n === 'jump') { hero.vy = -4.4; hero.left = 999; } if (n === 'turn') hero.vx = 0; setAct(n); }
@@ -107,12 +107,18 @@
     if (scene.width !== dw || scene.height !== dh) { scene.width = dw; scene.height = dh; }
     if (low.width !== w || low.height !== h) { low.width = w; low.height = h; }
     const g = h - 15; let cam = Math.round(hero.x - w / 2);
-    lx.fillStyle = '#0a1033'; lx.fillRect(0, 0, w, h); lx.fillStyle = '#111a4a'; lx.fillRect(0, h * 0.35 | 0, w, h); lx.fillStyle = '#1a2763'; lx.fillRect(0, h * 0.62 | 0, w, h);
+    lx.fillStyle = '#0a1033'; lx.fillRect(0, 0, w, h); lx.fillStyle = '#121745'; lx.fillRect(0, h * 0.35 | 0, w, h); lx.fillStyle = '#1e1c55'; lx.fillRect(0, h * 0.62 | 0, w, h);
     for (const [x, y, k] of stars) { const X = ((x - cam * 0.06) % 640 + 640) % 640 | 0; if (X < w && y < g - 18) { lx.fillStyle = (t / 24 + k | 0) % 9 ? k > 4 ? '#DCE9FF' : '#6f8fdc' : '#FFFFFF'; lx.fillRect(X, y, 1, 1); if (k === 6 && (t / 24 | 0) % 9 < 2) { lx.fillRect(X - 1, y, 3, 1); lx.fillRect(X, y - 1, 1, 3); } } }
     const mx = w - 34 - (cam * 0.02 % 6 | 0); lx.fillStyle = '#FFE27A'; for (let y = -9; y <= 9; y++) { const r = Math.floor(Math.sqrt(92 - y * y)); lx.fillRect(mx - r, 16 + y, r * 2, 1); } lx.fillStyle = '#0a1033'; for (let y = -8; y <= 8; y++) { const r = Math.floor(Math.sqrt(70 - y * y)); lx.fillRect(mx + 4 - r, 13 + y, r * 2, 1); }
     const hill = (p, amp, base, col, edge) => { for (let x = 0; x < w; x++) { const X = x + cam * p, y = Math.round(base + Math.sin(X / 31) * amp + Math.sin(X / 13 + 2) * amp * 0.35); lx.fillStyle = edge; lx.fillRect(x, y, 1, 2); lx.fillStyle = col; lx.fillRect(x, y + 2, 1, h - y); } };
-    hill(0.25, 6, g - 20, '#22337c', '#34489c'); hill(0.5, 4, g - 7, '#2b4090', '#4560bb');
-    for (let x = -(((cam % 16) + 16) % 16); x < w; x += 16) { const n = Math.floor((x + cam) / 16); lx.fillStyle = '#DCE9FF'; lx.fillRect(x, g, 16, 3); lx.fillStyle = '#AFC3F0'; lx.fillRect(x, g + 3, 16, 1); lx.fillStyle = n & 1 ? '#5B8DEF' : '#4470D2'; lx.fillRect(x, g + 4, 16, h); lx.fillStyle = n & 1 ? '#8FB6FF' : '#5B8DEF'; lx.fillRect(x, g + 4, 1, h); lx.fillStyle = '#2F4FA8'; lx.fillRect(x + 15, g + 1, 1, h); }
+    hill(0.25, 6, g - 20, '#2e2560', '#43377f'); hill(0.5, 4, g - 7, '#3b2f74', '#574896');
+    // quilted pillow ground in World 1 colors, so the blue pajamas stay easy to see
+    for (let x = -(((cam % 16) + 16) % 16); x < w; x += 16) {
+      const n = Math.floor((x + cam) / 16), odd = n & 1;
+      lx.fillStyle = odd ? '#F7A8B8' : '#FFF3D6'; lx.fillRect(x, g, 16, h); lx.fillStyle = odd ? '#FFC9D2' : '#FFFFFF'; lx.fillRect(x, g + 1, 15, 2); lx.fillRect(x, g + 1, 1, 12);
+      lx.fillStyle = odd ? '#D9798F' : '#E2C9A8'; lx.fillRect(x + 14, g + 2, 1, 11); lx.fillRect(x + 1, g + 12, 14, 1); lx.fillStyle = '#7A3B5C'; lx.fillRect(x + 15, g + 1, 1, h); lx.fillRect(x, g, 16, 1);
+      lx.fillStyle = odd ? '#D9798F' : '#E2C9A8'; lx.fillRect(x + 7, g + 6, 2, 2); lx.fillStyle = '#FFFFFF'; lx.fillRect(x + 7, g + 6, 1, 1);
+    }
     const a = A[hero.act], i = a.loop === false ? (() => { const tt = ticksOf(a), s = a.seq || tt.map((_, q) => q); let k = hero.tick; for (const q of s) { if (k < tt[q]) return q; k -= tt[q]; } return s[s.length - 1]; })() : frameAt(a, hero.tick);
     sheet.draw(lx, a[hero.dir > 0 ? 'R' : 'L'][i], Math.round(hero.x) - cam, g + Math.round(hero.y), 'none');
     sx.imageSmoothingEnabled = false; sx.drawImage(low, 0, 0, w, h, 0, 0, w * zoom, h * zoom);
