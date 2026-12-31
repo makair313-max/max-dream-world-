@@ -1,8 +1,10 @@
 // Everything Max does in the air: jump, fall, pillow glide, and the Pillow Slam.
 // y = 0 is where his feet would stand. In the slam the pillow is under his feet, so there y = 0 is the underside of the pillow.
 import { BOX } from '../pose.mjs';
-import { paint, clean, key, unkey, chainMask, light, IX } from '../raster.mjs';
-import { fxStar, fxPuff, fxSpark, fxArc, dot } from '../props.mjs';
+import { paint, clean, key, unkey, chainMask, sweepMask, lineKeys, stamp, snap, light, IX } from '../raster.mjs';
+import { fxStar, fxPuff, fxSpark, dot } from '../props.mjs';
+import { BONE, dir } from '../body.mjs';
+import { FEET } from '../head.mjs';
 
 const R = d => d * Math.PI / 180;
 /** The pillow as a soft canopy or a squashed cushion. bow > 0 lets both ends hang down, bow < 0 lifts them. (x, y) = middle of the pillow. */
@@ -34,13 +36,13 @@ const jump = [
 
 // ---- fall: arms flap (the forearms drag behind), one foot after the other reaches for the ground -------------------------
 const FARMS = [[[-120, -148], [116, 144]], [[-96, -134], [96, 130]], [[-60, -84], [60, 82]], [[-112, -82], [108, 80]]];
-const FLEGS = [[[-20, -18, 'down'], [66, 0, 'flat']], [[-6, -34, 'down'], [48, 6, 'flat']], [[2, -58, 'down'], [22, 6, 'down']], [[-13, -28, 'down'], [44, -4, 'down']]];
+const FLEGS = [[[-20, -18, 'down'], [66, 0, 'flat']], [[-6, -34, 'down'], [48, 6, 'flat']], [[4, -46, 'down'], [22, 6, 'down']], [[-13, -28, 'down'], [44, -4, 'down']]];
 const FHAIR = ['up', 'up2', 'up2', 'up'], FBOB = [0, 0, -1, 0], leg = ([a, b, foot]) => ({ a: [a, b], foot });
 const fall = FARMS.map((a, i) => ({ hip: [0, -15.5 + FBOB[i]], neck: [0.5, -22.5 + FBOB[i]], head: { face: 'awake', hair: FHAIR[i] }, armN: { a: a[0] }, armF: { a: a[1] }, legN: leg(FLEGS[i][0]), legF: leg(FLEGS[i][1]) }));
 
 // ---- glide: a parachute made of one pillow. Each fist holds a gathered corner, the body hangs below in one line ----------
 /** The puffed-up canopy: an arch that narrows to a tight neck in each fist, with the pillow corner peeking out below it. */
-const ARCH = [[-10.8, -24.5, 1.8], [-9.8, -28, 1.1], [-11.2, -32, 1.6], [-11.6, -36.8, 2.8], [-8.7, -42.2, 4.2], [-4, -44.2, 4.7], [0, -44.5, 4.8], [4, -44.2, 4.7], [8.7, -42.2, 4.2], [11.6, -36.8, 2.8], [11.2, -32, 1.6], [9.8, -28, 1.1], [10.8, -24.5, 1.8]];
+const ARCH = [[-11.8, -22.8, 1.8], [-10.8, -26.3, 1.1], [-11.8, -31, 1.6], [-11.8, -36.4, 2.8], [-8.7, -42.2, 4.2], [-4, -44.2, 4.7], [0, -44.5, 4.8], [4, -44.2, 4.7], [8.7, -42.2, 4.2], [11.8, -36.4, 2.8], [11.8, -31, 1.6], [10.8, -26.3, 1.1], [11.8, -22.8, 1.8]];
 /** Smooth curve through the points above (Catmull-Rom), so the shading runs without breaks. */
 const smooth = (p, n = 5) => p.slice(1).flatMap((b, i) => { const a = p[i], z = p[i - 1] || a, c = p[i + 2] || b; return Array.from({ length: n }, (_, k) => { const t = (k + 1) / n; return a.map((v, d) => 0.5 * (2 * v + (b[d] - z[d]) * t + (2 * z[d] - 5 * v + 4 * b[d] - c[d]) * t * t + (3 * v - z[d] - 3 * b[d] + c[d]) * t ** 3)); }); });
 const GX = 0.5, GY = -34, CURVE = smooth(ARCH), turn = (x, y, t) => { const c = Math.cos(R(t)), s = Math.sin(R(t)); return [GX + x * c - (y - GY) * s, GY + x * s + (y - GY) * c]; };
@@ -59,29 +61,70 @@ function canopy(cv, t) {
 /** The lit cap of the canopy: a clean band along its top left. */
 const LIT = (v, fx) => light(v.nx * fx, v.ny, Math.sqrt(Math.max(0, 1 - v.nx ** 2 - v.ny ** 2))) > 0.7;
 const GL = [
-  { t: 5, hip: -2, legN: [-22, -40], legF: [-2, -24], hair: 'rest' },
+  { t: 5, n: -10.1, f: 9.7, hip: -2, legN: [-22, -40], legF: [-2, -24], hair: 'rest' },
   { t: 0, hip: 0, legN: [-14, -26], legF: [12, -14], hair: 'back' },
   { t: -5, hip: 2, legN: [20, -8], legF: [24, 28], hair: 'upback' },
   { t: 0, hip: 0, legN: [8, -4], legF: [26, 14], hair: 'up' },
 ];
 const glide = GL.map(g => {
-  const hN = turn(-9, -27.5, g.t), hF = turn(8.4, -27.5, g.t);
+  const hN = turn(g.n ?? -9.6, -26.4, g.t), hF = turn(g.f ?? 9.9, -26.2, g.t);
   return { hip: [g.hip, -16], neck: [0.5 + g.hip * 0.25, -23], head: { face: 'smile', hair: g.hair, dy: 1 }, armN: { to: hN }, armF: { to: hF }, hipTwist: 0.8, legN: { a: g.legN, foot: 'down' }, legF: { a: g.legF, foot: 'down' },
     order: [cv => canopy(cv, g.t), 'armF', 'legF', 'legN', 'torso', 'armN', 'head'] };
 });
 
 // ---- Pillow Slam ---------------------------------------------------------------------------------------------------
 const seat = (w, h, bow = 0, y = -1 - (h - 1) / 2) => cv => softPillow(cv, 0, y, 0, { w, h, bow });
-const RIDE = ['armF', 'legF', 'torso', 'legN', 'head', 'armN'];
+/** Near leg of a seated or tucked pose: same bones as every leg, but it grows out of the shirt without a line at the hip,
+ *  starts as a round seat and gets slimmer toward the cuff. wide = [seat, knee, cuff], open = how far the hip stays open. */
+const lap = ({ a: [a, b], foot = 'flat', rot = 0 }, { wide = [5, 5, 4], open = 4, back = 0, drawn } = {}) => (cv, { hpN, ID }) => {
+  const at = (p, d, l) => { const [x, y] = dir(d); return [p[0] + x * l, p[1] + y * l]; }, k = snap(at(hpN, a, BONE.thigh)), e = snap(at(k, b, BONE.shin)), cuff = at(k, Math.atan2(e[0] - k[0], e[1] - k[1]) * 180 / Math.PI, BONE.shin - 3.2);
+  paint(cv, sweepMask([cuff, e], [2, 2]), ID.footN, () => 'skin', { inner: 0, max: 3 });
+  stamp(cv, FEET[foot], Math.round(e[0]), Math.round(e[1]), ID.footN, { rot, joinLine: (x, y, o) => o === ID.footN });
+  if (drawn) { const [x, y, ...rows] = drawn; rows.forEach((r, j) => [...r].forEach((c, i) => { const f = CLOTH[c]; if (f) cv.set(x + i, y + j, f[0], f[1], ID.legN, f[2]); })); return; }
+  const seat = at(hpN, a, -back), line = lineKeys([hpN, k, cuff]);
+  paint(cv, clean(sweepMask([seat, k, cuff], wide, { capStart: true })), ID.legN, (v, x, y) => (line.has(key(x, y)) ? 'pale' : 'blue'), { inner: 0, max: 3, join: { ids: [ID.torso], upto: open + back } });
+};
+const CLOTH = { o: ['B0', 2, 'blue'], 1: ['B1', 1, 'blue'], 2: ['B2', 1, 'blue'], 3: ['B3', 1, 'blue'], w: ['W3', 1, 'pale'] };
+/** Hand-drawn trousers for sitting on the pillow: [left x, top y, rows]. Round seat, a small knee, slim cuff; the top row flows into the shirt. */
+const SIT = [-6, -14,
+  '.......ooo...',
+  '......o333oo.',
+  '..3333333333o',
+  '.33333wwww33o',
+  '.3wwww2222wwo',
+  'o22222111222o',
+  '.o11111ooooo.',
+  '..ooooo......'];
+const SPLAT = [-7, -10,
+  '........ooo...',
+  '.......o333oo.',
+  '..33333333333o',
+  '.333333wwww33o',
+  '.33wwww2222wwo',
+  '.222222111222o',
+  '.o111111ooooo.',
+  '..oooooo......'];
+const RIDE = leg => ['armF', 'legF', 'torso', leg, 'head', 'armN'];
+/** The swing of the pillow, row by row: white edge, cream middle and, where it is wide enough, an unbroken pink lining. Every
+ *  row moves its inner edge by one pixel at most, so no band ever tears. */
+const swoosh = (x, y, r, top, bottom, wide = 5) => cv => {
+  let inner = null;
+  for (let j = top; j <= bottom; j++) {
+    const l = Math.round(x - Math.sqrt(r * r - (j - y) ** 2)), t = (j - top) / (bottom - top), want = l + Math.round(1 + (wide - 1) * t ** 0.8);
+    inner = inner === null ? want : Math.max(inner - 1, Math.min(inner + 1, want)); const w = inner - l;
+    for (let i = 0; i < w; i++) dot(cv, l + i, j, w > 3 && i === w - 1 ? 'B4' : i >= w / 2 && i > 0 ? 'W3' : 'W4');
+  }
+};
+const L1 = { a: [70, -14], foot: 'down' }, L2 = { a: [88, 0], foot: 'flat' }, L3 = { a: [104, 76], foot: 'flat', rot: 3 }, L4 = { a: [92, 80], foot: 'flat', rot: 3 };
 const slam = [
-  { ground: false, hip: [0, -15.5], neck: [0.5, -23], twist: 0.9, head: { face: 'awake', hair: 'down' }, armN: { a: [-116, -134] }, armF: { a: [80, 120] }, legN: { a: [24, -46], foot: 'down' }, legF: { a: [70, -8], foot: 'down' }, pillow: { x: -16, y: -33, a: 50, z: 'back' } },
-  { ground: false, hip: [-1, -14], neck: [2, -20.5], twist: 0.8, hipTwist: 0.8, head: { face: 'awake', hair: 'rest' }, armN: { a: [-62, -44] }, armF: { a: [92, 130] }, legN: { a: [90, -26], foot: 'down' }, legF: { a: [116, 10], foot: 'flat' }, pillow: { x: -11, y: -9, a: -45, z: 'back' }, fx: [cv => fxArc(cv, -4, -20, 18, 240, 150, 5, 'sky', 'back')] },
-  { ground: false, hip: [-2, -13], neck: [-0.5, -20], head: { face: 'puff', hair: 'up' }, armN: { to: [-7.5, -10.5] }, armF: { a: [112, 148] }, legN: { a: [98, -12], foot: 'flat' }, legF: { a: [120, 36], foot: 'flat' }, order: [seat(20, 9, 0, -7), ...RIDE] },
-  { ground: false, hip: [-2, -10], neck: [-2, -18], head: { face: 'grit', hair: 'up2' }, armN: { to: [-8, -8] }, armF: { a: [122, 136] }, legN: { a: [88, 94], foot: 'flat', rot: 3 }, legF: { a: [104, 112], foot: 'flat', rot: 3 }, order: [seat(20, 9, -2, -4.5), ...RIDE], fx: [streaks([[-13, -34, 10], [-8, -48, 11], [3, -50, 12], [13, -44, 10]])] },
-  { ground: true, hip: [-2, -6], neck: [-1, -12], head: { face: 'grit', hair: 'up2' }, armN: { to: [-9, -7] }, armF: { a: [116, 146] }, legN: { a: [92, 80], foot: 'flat', rot: 3 }, legF: { a: [104, 100], foot: 'flat', rot: 3 }, order: [seat(34, 5, -1, -2.5), ...RIDE], fx: [...dust([-22, -3, 3], [-27, -2, 2], [23, -3, 3], [28, -2, 2]), cv => fxStar(cv, -21, -16, 1), cv => fxStar(cv, 22, -16, 1), cv => fxSpark(cv, -27, -25, 1), cv => fxSpark(cv, 28, -25, 1)] },
-  { ground: true, hip: [-2, -11], neck: [1, -17.5], twist: 0.8, head: { face: 'grit', hair: 'rest' }, armN: { to: [-7.5, -9] }, armF: { a: [98, 138] }, legN: { to: [-3, -6] }, legF: { to: [4, -6] }, order: [seat(24, 7), ...RIDE], fx: [...dust([-22, -5, 2.5], [-28, -4, 1], [23, -5, 2.5], [29, -4, 1]), cv => fxStar(cv, -25, -22, 0), cv => fxStar(cv, 26, -22, 0)] },
-  { ground: true, hip: [1, -15.5], neck: [2, -23.4], twist: 0.9, head: { face: 'awake', hair: 'down' }, armN: { a: [-58, -40] }, armF: { a: [98, 138] }, legN: { to: [-4, -3], foot: 'toe' }, legF: { a: [58, -14], foot: 'down' }, order: [cv => softPillow(cv, -12.5, -8.5, 70, { w: 15, h: 10, bow: 1.5 }), 'armF', 'legF', 'legN', 'torso', 'head', 'armN'], fx: dust([-26, -9, 1], [-31, -6, 1], [25, -9, 1], [30, -6, 1]) },
-  { ground: false, hip: [0.5, -16], neck: [-1, -23.9], twist: 1, head: { face: 'joy', hair: 'down', dx: -1, dy: 1 }, armN: { a: [-64, -52] }, armF: { a: [122, 146] }, legN: { a: [-8, -22], foot: 'down' }, legF: { a: [84, 0], foot: 'down' }, order: [cv => softPillow(cv, -16, -10, 60, { w: 15, h: 10, bow: 1.5 }), 'armF', 'legF', 'legN', 'torso', 'head', 'armN'], fx: [cv => fxSpark(cv, 17, -38, 2)] },
+  { box: BOX.stand, ground: false, hip: [0, -15.5], neck: [0.5, -23], twist: 0.9, head: { face: 'awake', hair: 'down' }, armN: { a: [-116, -134] }, armF: { a: [80, 120] }, legN: { a: [24, -46], foot: 'down' }, legF: { a: [70, -8], foot: 'down' }, pillow: { x: -16, y: -33, a: 50, z: 'back' } },
+  { box: [1, -4, 12, 28], ground: false, hip: [-1, -14], neck: [1.5, -21.5], twist: 0.8, hipTwist: 0.8, head: { face: 'awake', hair: 'rest' }, armN: { a: [-62, -44] }, armF: { a: [92, 130] }, legN: L1, legF: { a: [100, 0], foot: 'flat' }, pillow: { x: -12, y: -9, a: -45, z: 'back' }, order: RIDE(lap(L1, { wide: [6, 5, 4], back: 1.5 })), fx: [swoosh(-4, -20, 18, -35, -11)] },
+  { box: [-1, -7, 13, 25], ground: false, hip: [-2, -13], neck: [-0.5, -20], head: { face: 'puff', hair: 'up' }, armN: { to: [-7.5, -10.5] }, armF: { a: [112, 148] }, legN: L2, legF: { a: [116, 40], foot: 'flat' }, order: [seat(20, 9, 0, -7), ...RIDE(lap(L2))] },
+  { box: [-1, -7, 14, 22], ground: false, hip: [-2, -10], neck: [-2, -18], hem: 0, head: { face: 'grit', hair: 'up2' }, armN: { to: [-8, -8] }, armF: { a: [122, 136] }, legN: L3, legF: { a: [104, 112], foot: 'flat', rot: 3 }, order: [seat(20, 9, -2, -4.5), ...RIDE(lap(L3, { drawn: SIT }))], fx: [streaks([[-13, -34, 10], [-8, -48, 11], [3, -50, 12], [13, -44, 10]])] },
+  { ground: true, hip: [-2, -6], neck: [-1, -12], hem: 0, head: { face: 'grit', hair: 'up2' }, armN: { to: [-9, -7] }, armF: { a: [116, 146] }, legN: L4, legF: { a: [104, 100], foot: 'flat', rot: 3 }, order: [seat(34, 5, -1, -2.5), ...RIDE(lap(L4, { drawn: SPLAT }))], fx: [...dust([-22, -3, 3], [-27, -2, 2], [23, -3, 3], [28, -2, 2]), cv => fxStar(cv, -21, -16, 1), cv => fxStar(cv, 22, -16, 1), cv => fxSpark(cv, -27, -25, 1), cv => fxSpark(cv, 28, -25, 1)] },
+  { ground: true, hip: [-3, -11.5], neck: [0, -19], twist: 0.8, hem: 0.5, head: { face: 'grit', hair: 'rest' }, armN: { to: [-7.5, -9.5] }, armF: { a: [98, 138] }, legN: { to: [-2, -6] }, legF: { to: [4.5, -6] }, order: [seat(24, 7), ...RIDE('legN')], fx: [...dust([-22, -5, 2.5], [-28, -4, 1], [23, -5, 2.5], [29, -4, 1]), cv => fxStar(cv, -25, -22, 0), cv => fxStar(cv, 26, -22, 0)] },
+  { box: BOX.stand, ground: true, hip: [1, -15.5], neck: [2, -23.4], twist: 0.9, head: { face: 'awake', hair: 'down' }, armN: { a: [-58, -40] }, armF: { a: [98, 138] }, legN: { to: [-4, -3], foot: 'toe' }, legF: { a: [58, -14], foot: 'down' }, order: [cv => softPillow(cv, -12.5, -8.5, 70, { w: 15, h: 10, bow: 1.5 }), 'armF', 'legF', 'legN', 'torso', 'head', 'armN'], fx: dust([-26, -9, 1], [-31, -6, 1], [25, -9, 1], [30, -6, 1]) },
+  { box: BOX.stand, ground: false, hip: [0.5, -16], neck: [-1, -23.9], twist: 1, head: { face: 'joy', hair: 'down', dx: -1, dy: 1 }, armN: { a: [-64, -52] }, armF: { a: [122, 146] }, legN: { a: [-8, -22], foot: 'down' }, legF: { a: [84, 0], foot: 'down' }, order: [cv => softPillow(cv, -16, -10, 60, { w: 15, h: 10, bow: 1.5 }), 'armF', 'legF', 'legN', 'torso', 'head', 'armN'], fx: [cv => fxSpark(cv, 17, -38, 2)] },
 ];
 
 export const ANIMS = {

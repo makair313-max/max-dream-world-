@@ -25,19 +25,22 @@
     for (const i of seq) { if (k < t[i]) return i; k -= t[i]; }
     return seq[seq.length - 1];
   }
+  /** floor: moves that start on the ground and then leave it. roof: how far above the floor the ceiling hangs. */
+  const hasFloor = a => a.ground !== false || !!a.floor;
   function bounds(a) {
     let l = 0, r = 0, u = 0, d = 0;
     for (const id of a.R.concat(a.L)) { const f = sheet.data.frames[id]; l = Math.max(l, f[2]); r = Math.max(r, f[0] - f[2]); u = Math.max(u, f[3]); d = Math.max(d, f[1] - f[3]); }
-    return { half: Math.max(l, r) + 3, up: u + 4, down: d + (a.ground === false ? 4 : 7) };
+    return a.ceiling ? { half: Math.max(l, r) + 3, up: u + 8, down: d + 4 } : { half: Math.max(l, r) + 3, up: Math.max(u + 4, a.roof ? a.roof + 7 : 0), down: d + (hasFloor(a) ? 7 : 4) };
   }
   function drawCard(c, force) {
     const a = c.a, i = c.frozen >= 0 ? c.frozen : frameAt(a, c.tick), id = a[state.face][i], power = powerOf(a), pulse = power !== 'none' && (c.tick >> 3) % 2;
     const sig = [i, state.face, power, state.back, state.box, pulse].join(); if (!force && sig === c.sig) return; c.sig = sig;
     const b = c.b, x = c.cx, back = BACK[state.back], z = DPR;
     const paint = (scale, ox, oy, w, h, clipX) => {
-      const off = c.off; off.width = w; off.height = h; const o = off.getContext('2d'), gy = a.ceiling ? b.down + 3 : h - b.down;
+      const off = c.off; off.width = w; off.height = h; const o = off.getContext('2d'), big = scale > z, gy = a.ceiling ? b.up : h - b.down - (big && a.roof ? c.extra >> 1 : 0);
       o.fillStyle = back[0]; o.fillRect(0, 0, w, h); o.fillStyle = back[1]; for (let yy = 0; yy < h; yy += 8) for (let xx = (yy >> 3) % 2 * 8; xx < w; xx += 16) o.fillRect(xx, yy, 8, 8);
-      if (a.ground !== false) {
+      if (a.roof) { o.fillStyle = back[3]; big ? o.fillRect(0, 0, w, gy - a.roof - 1) : o.fillRect(0, gy - a.roof - 8, w, 7); o.fillStyle = back[2]; o.fillRect(0, gy - a.roof - 3, w, 2); }
+      if (hasFloor(a)) {
         o.fillStyle = back[3]; a.ceiling ? o.fillRect(0, 0, w, gy) : o.fillRect(0, gy, w, h - gy); o.fillStyle = back[2]; o.fillRect(0, a.ceiling ? gy - 2 : gy, w, 2);
         if (a.speed) { const dir = state.face === 'R' ? 1 : -1, s = ((c.dist * dir) % 12 + 12) % 12; for (let xx = -12; xx < w + 12; xx += 12) o.fillRect(Math.round(xx - s), a.ceiling ? gy - 5 : gy + 2, 3, 3); }
       }
@@ -48,24 +51,30 @@
       x.drawImage(off, 0, 0, w, h, ox, oy, w * scale, h * scale);
     };
     x.imageSmoothingEnabled = false;
-    const h = b.up + b.down, W4 = c.wide, small = b.half * 2;
+    const h = b.up + b.down + c.extra, W4 = c.wide, small = b.half * 2;
     if (c.stack) { paint(4 * z, 0, h * z, W4, h, W4 >> 1); paint(z, 0, 0, W4 * 4, h, W4 * 2); }
     else { paint(4 * z, small * z, 0, W4, h, W4 >> 1); paint(z, 0, 0, small, h * 4, b.half); }
     c.strip.forEach((e, k) => e.classList.toggle('at', k === i));
-    c.label.textContent = `Frame ${i + 1} of ${a.R.length}`;
+    c.label.textContent = state.box && !a.box ? 'Nothing can hit him here' : `Frame ${i + 1} of ${a.R.length}`;
   }
   function fit(c) {
-    const css = c.box.clientWidth; if (!css) return; const b = c.b, dev = Math.floor(css / CSS), h = b.up + b.down, small = b.half * 2;
+    const css = c.box.clientWidth; if (!css) return; const b = c.b, dev = Math.floor(css / CSS), h = b.up + b.down + c.extra, small = b.half * 2;
     c.stack = dev < (b.half * 2 * 4 + small) * DPR;
     c.wide = c.stack ? Math.ceil(dev / (4 * DPR)) : Math.ceil((dev - small * DPR) / (4 * DPR));
     c.box.classList.toggle('stack', c.stack); c.cv.width = dev; c.cv.height = h * (c.stack ? 5 : 4) * DPR; c.cv.style.width = dev * CSS + 'px'; c.cv.style.height = c.cv.height * CSS + 'px';
     drawCard(c, true);
   }
+  /** Cards that share a row get stages of the same height: the shorter ones show more sky. */
+  function fitAll() {
+    for (const c of cards) { c.extra = 0; fit(c); }
+    const gaps = cards.map(c => c.box.clientWidth ? c.strip[0].parentNode.offsetTop - c.box.offsetTop - c.box.offsetHeight : 0);
+    cards.forEach((c, k) => { const more = Math.floor(gaps[k] / (c.stack ? 5 : 4)); if (more > 0) { c.extra = more; fit(c); } });
+  }
   function thumbs(c) {
     const a = c.a, b = c.b, ids = a[state.face], power = powerOf(a);
     c.strip.forEach((btn, k) => {
-      const cv = btn.firstChild, z = 2; cv.width = b.half * 2; cv.height = b.up + (a.ceiling ? 4 : 2); cv.style.width = cv.width * z + 'px'; cv.style.height = cv.height * z + 'px';
-      const o = cv.getContext('2d'); sheet.draw(o, ids[k], b.half, a.ceiling ? 3 : b.up, power);
+      const cv = btn.firstChild, z = 2; cv.width = b.half * 2; cv.height = a.ceiling ? b.up + b.down - 8 : b.up + 2; cv.style.width = cv.width * z + 'px'; cv.style.height = cv.height * z + 'px';
+      const o = cv.getContext('2d'); sheet.draw(o, ids[k], b.half, a.ceiling ? b.up - 6 : b.up, power);
     });
   }
   function build() {
@@ -76,13 +85,13 @@
       for (const n of names) {
         const a = A[n], el = document.createElement('article'); el.innerHTML = '<div class="cap"><h3></h3><span></span></div><p></p><div class="stage"><canvas></canvas><b class="one">1x</b><b class="four">4x</b></div><div class="strip" tabindex="-1"></div>';
         el.querySelector('h3').textContent = a.label; el.querySelector('p').textContent = a.note || ''; s.lastChild.append(el);
-        const c = { a, b: bounds(a), el, box: el.querySelector('.stage'), cv: el.querySelector('canvas'), off: document.createElement('canvas'), tick: 0, dist: 0, frozen: -1, seen: true, label: el.querySelector('.cap span'), strip: [] };
+        const c = { a, b: bounds(a), extra: 0, el, box: el.querySelector('.stage'), cv: el.querySelector('canvas'), off: document.createElement('canvas'), tick: 0, dist: 0, frozen: -1, seen: true, label: el.querySelector('.cap span'), strip: [] };
         c.cx = c.cv.getContext('2d');
         a.R.forEach((_, k) => {
           const btn = document.createElement('button'); btn.type = 'button'; btn.append(document.createElement('canvas'), String(k + 1)); btn.setAttribute('aria-label', `${a.label} frame ${k + 1}`);
           btn.onclick = () => { c.frozen = c.frozen === k ? -1 : k; drawCard(c, true); }; el.querySelector('.strip').append(btn); c.strip.push(btn);
         });
-        el.dataset.name = n; cards.push(c); total += a.R.length; moves++;
+        el.dataset.name = n; c.box.classList.toggle('ceil', !!a.ceiling); cards.push(c); total += a.R.length; moves++;
       }
     }
     $('#count').textContent = `${moves} animations, ${total} frames, each drawn for both facings. Every pixel is stored as data in src/sprites/max.js.`;
@@ -143,8 +152,9 @@
   $('#play').onclick = () => setPlay(!state.play); setPlay(state.play);
   $('#power').onchange = e => { state.power = e.target.value; redraw(); }; $('#back').onchange = e => { state.back = e.target.value; redraw(); }; $('#box').onchange = e => { state.box = e.target.checked; redraw(); };
   const seenBy = new IntersectionObserver(es => { for (const e of es) { const c = cards.find(q => q.el === e.target); c.seen = e.isIntersecting; if (c.seen) drawCard(c, true); } }, { rootMargin: '200px' });
-  const resizer = new ResizeObserver(es => { for (const e of es) { const c = cards.find(q => q.box === e.target); if (c) fit(c); } });
-  cards.forEach(c => { thumbs(c); fit(c); seenBy.observe(c.el); resizer.observe(c.box); });
+  let wide = 0; const resizer = new ResizeObserver(() => { const w = $('#groups').clientWidth; if (w !== wide) { wide = w; fitAll(); } });
+  cards.forEach(c => { thumbs(c); seenBy.observe(c.el); });
+  fitAll(); resizer.observe($('#groups')); if (document.fonts) document.fonts.ready.then(fitAll);
   plan(); drawScene(0); requestAnimationFrame(loop);
   window.__sheet = { state, cards, redraw, sheet };
 }

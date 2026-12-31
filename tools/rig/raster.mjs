@@ -145,11 +145,24 @@ export function declutter(cv, passes = 2) {
       const cnt = new Map(); let same = 0;
       for (const n of [W + 1, W - 1, 1 - W, -1 - W]) if (cv.idx[i + n] === cv.idx[i] && cv.own[i + n] === cv.own[i]) same++; // diagonal lines are fine
       for (const n of N) { const j = i + n; if (cv.idx[j] === cv.idx[i]) same++; if (cv.kind[j] === 1 && cv.own[j] === cv.own[i] && !keep.has(cv.mat[j]) && !(cv.mat[j] === 'pale' && cv.mat[i] !== 'pale')) cnt.set(cv.idx[j], (cnt.get(cv.idx[j]) || 0) + 1); }
+      if (cv.mat[i] === 'pale') for (const n of [...N, W + 1, W - 1, 1 - W, -1 - W]) if (cv.mat[i + n] === 'pale' && cv.kind[i + n] === 1 && cv.own[i + n] === cv.own[i]) same++; // a stripe may change shade from pixel to pixel
       if (same) continue;
       const top = [...cnt].sort((a, b) => b[1] - a[1])[0]; if (top) ch.push([i, top[0]]);
     }
     if (!ch.length) break; ch.forEach(([i, c]) => { cv.idx[i] = c; });
   }
+}
+
+/** Very last pass over the cloth. Where a hem flares over a bent leg two outlines can lie side by side: cloth outline that touches no
+ *  fill is taken away again. A single cloth pixel closed in by lines on all four sides (a crumb of collar or hip) becomes line too. */
+export function tidy(cv) {
+  const N = [1, -1, W, -W], D = [...N, W + 1, W - 1, 1 - W, -1 - W], off = [], shut = [];
+  for (let i = W; i < W * H - W; i++) {
+    if (cv.kind[i] === 2 && cv.idx[i] === IX.B0 && N.some(n => !cv.kind[i + n]) && !D.some(n => cv.kind[i + n] === 1)) off.push(i);
+    if (cv.kind[i] === 1 && (cv.mat[i] === 'blue' || cv.mat[i] === 'pale') && !N.some(n => cv.kind[i + n] === 1)) shut.push(i);
+  }
+  for (const i of off) cv.idx[i] = cv.kind[i] = cv.own[i] = 0;
+  for (const i of shut) { cv.idx[i] = IX.B0; cv.kind[i] = 3; }
 }
 
 /** Paint a mask. mat(info,x,y) -> material name or {mat, rel}. join: {ids:[..], upto: s} hides the outline where parts connect. */

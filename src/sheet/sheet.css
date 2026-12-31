@@ -32,6 +32,7 @@ article>p{margin:0;padding:0 14px 10px;font-size:14.5px;color:var(--soft)}
 .stage{width:100%;position:relative}
 .stage b{position:absolute;top:6px;font-size:13px;line-height:1;padding:4px 6px;border-radius:4px;background:#080c26;color:var(--pale)}
 .stage .one{left:6px}.stage .four{right:6px}.stage.stack .four{top:calc(20% + 6px)}
+.stage.ceil .one{top:auto;bottom:6px}.stage.ceil.stack .one{top:calc(20% - 27px);bottom:auto}
 .strip{display:flex;gap:2px;overflow-x:auto;background:#0f1640;padding:8px 8px 10px;margin-top:auto}
 .strip button{flex:none;padding:4px 2px 2px;min-height:0;background:#1b2560;border-radius:4px;display:grid;justify-items:center;gap:3px;color:var(--soft);font-size:13px;font-weight:700}
 .strip button.at{background:var(--blue);color:#fff}

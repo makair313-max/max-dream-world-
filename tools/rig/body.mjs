@@ -1,5 +1,5 @@
 // Max's body: one fixed skeleton (bone lengths never change) painted by the pixel rasterizer.
-import { Canvas, sweepMask, lineKeys, key, clean, paint, stamp, stampHead, sealOutline, closePinholes, declutter, ik, snap } from './raster.mjs';
+import { Canvas, sweepMask, lineKeys, key, clean, paint, stamp, stampHead, sealOutline, closePinholes, declutter, tidy, ik, snap } from './raster.mjs';
 import { pillow } from './props.mjs';
 import { HEAD, FACE, HANDS, FEET, hairState } from './head.mjs';
 
@@ -108,6 +108,7 @@ export function drawMax(pose, opt = {}) {
   sealOutline(cv);
   closePinholes(cv);
   declutter(cv);
+  tidy(cv);
   if (p.post) p.post(cv, ctx);                    // whole-figure change (Paper Form)
   for (const f of p.fx || []) f(cv, ctx);         // effects on top of the finished figure
   cv.warn = warn;

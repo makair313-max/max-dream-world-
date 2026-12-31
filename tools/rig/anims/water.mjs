@@ -1,9 +1,9 @@
 // Climbing, swimming, floating in a soap bubble and riding.
-import { BOX } from '../pose.mjs';
+import { BOX, STAND } from '../pose.mjs';
 import { FEET } from '../head.mjs';
 import { BONE } from '../body.mjs';
-import { IX, chainMask, clean, ik, key, lineKeys, paint, snap } from '../raster.mjs';
-import { fxBubble, glyph } from '../props.mjs';
+import { IX, chainMask, clean, ik, key, lineKeys, paint, snap, stamp, unkey } from '../raster.mjs';
+import { dot, fxBubble, glyph } from '../props.mjs';
 
 // Private drawings: a bare foot seen from behind, one for each side: round heel, narrow sole, toes spread to the outside.
 // flatBack is a flat foot that points backward, for sitting cross-legged.
@@ -24,11 +24,11 @@ const air = (x, y) => cv => glyph(cv, ['.44.', '4..2', '4..2', '.22.'], x, y, { 
 
 // ---- climb: 6 frames seen from behind; frames 3-5 are frames 0-2 with left and right swapped -----------------------------
 // A gripping hand and a pushing foot both travel down 2 px per frame, so nothing slips when the game lifts him 0.4 px per tick.
-const HAND = [[-10, -26], [-10, -24], [-10, -22], [-10, -20], [-11, -20.5], [-10.5, -24]];
+const HAND = [[-9.5, -28], [-9.5, -26], [-9.5, -24], [-9.5, -22], [-11, -23.5], [-10.5, -26]];
 const FOOT = [[-5, -3], [-6, -5], [-6, -8], [-5, -9], [-5, -7], [-5, -5]];
 const climb = Array.from({ length: 6 }, (_, i) => {
-  const j = (i + 3) % 6, side = [1, 0.7, -0.3, -1, -0.7, 0.3][i], h = [-15, -15, -16][i % 3], n = HAND[i], f = HAND[j], p = FOOT[i], q = FOOT[j];
-  return { hip: [-side, h], neck: [side * 0.5, h - 7.5], twist: 1, hipTwist: 1, head: { view: 'back', hair: ['rest', 'down', 'up'][i % 3] },
+  const j = (i + 3) % 6, side = [1, 0.7, -0.3, -1, -0.7, 0.3][i], h = [-15.5, -15.5, -16][i % 3], n = HAND[i], f = HAND[j], p = FOOT[i], q = FOOT[j];
+  return { hip: [-side, h], neck: [0, h - 7.5], twist: 1, hipTwist: 1, head: { view: 'back', hair: ['rest', 'down', 'up'][i % 3] },
     armN: { to: n, bend: 1 }, armF: { to: [0.5 - f[0], f[1]], bend: -1 }, legN: { to: p, foot: 'climbN', bend: -1 }, legF: { to: [-q[0], q[1]], foot: 'climbF', bend: 1 },
     order: ['armF', 'armN', 'legF', 'legN', 'torso', 'head'], post: backLight };
 });
@@ -40,8 +40,8 @@ const SW = [
   [[-2.5, -9], [4.5, -11], [62, 82], [80, 94], [-70, -104], [-56, -96], 'down', 'down', 'back', 'soft'],
   [[-3, -9.5], [4, -11], [38, 62], [60, 86], [-64, -106], [-52, -96], 'down', 'down', 'rest', 'smile'],
   [[-3, -10], [3.5, -11.5], [-10, 76], [22, 90], [-56, -112], [-44, -102], 'down', 'down', 'down', 'smile', air(13, -13)],
-  [[-3, -10.5], [3.5, -11.5], [-20, 100], [24, 98], [-44, -126], [-32, -116], 'flat', 'flat', 'down', 'smile', air(14, -16)],
-  [[-3, -11], [3.5, -11.5], [16, 104], [40, 112], [-38, -130], [-28, -120], 'flat', 'flat', 'rest', 'smile', air(14, -20)],
+  [[-3, -12], [3.5, -12], [-20, 100], [24, 98], [-52, -118], [-4, -108], 'flat', 'flat', 'down', 'smile', air(14, -16)],
+  [[-3, -12.5], [3.5, -12], [16, 104], [40, 112], [-50, -120], [-2, -104], 'flat', 'flat', 'rest', 'smile', air(14, -20)],
   [[-2.5, -9.5], [4, -11], [56, 92], [76, 100], [-80, -92], [-66, -86], 'down', 'down', 'rest', 'smile', air(13, -24)],
   [[-2.5, -9], [4.5, -11], [74, 88], [86, 98], [-76, -102], [-62, -94], 'down', 'down', 'back', 'soft'],
 ];
@@ -52,13 +52,24 @@ const swim = SW.map(([hip, neck, an, af, ln, lf, fn, ff, hair, face, fx]) => ({ 
 // 'back' keeps every bubble pixel behind Max: it wraps around him and never crosses his face.
 const soap = (x, y, rx, ry = rx) => cv => fxBubble(cv, x, y, rx, ry, 0, 'back');
 const DRIFT = [0, -1, -2, -2, -1], WIDE = [20.8, 21.4, 21.3, 20.3, 20.2], TALL = [20.8, 20.2, 20.3, 21.3, 21.4];
-const lotus = i => { const d = DRIFT[(i + 4) % 5], h = -15 + d, breathe = [0, 0, 0.5, 0.5, 0][i];
-  return { hip: [0, h], neck: [[0.5, 0.5, 0, 0, 0.5][i], h - 7 - breathe], twist: 1, hipTwist: 0, head: { face: 'content', hair: ['down', 'up', 'rest', 'down', 'rest'][i], dx: [0, 0.5, 1, 0, -0.5][i] }, armN: { to: [-9, h + 1.5], bend: 1 }, armF: { to: [10, h + 1.5], bend: -1 },
-    hem: 1, legN: { a: [-56, 98], foot: 'flat' }, legF: { a: [56, -68], foot: 'flatBack' }, order: ['legF', 'legN', 'torso', 'armF', 'head', 'armN'], fx: [soap(0, -21.5 + DRIFT[i], WIDE[i], TALL[i])] }; };
+/** Crossed legs seen from the front, h = hip height: each folded leg is one soft lobe from the knee to the middle, one stripe runs
+ *  along the near thigh, the near foot rests on the far shin and the far foot peeks out below. */
+const crossed = h => (cv, { ID }) => {
+  const lobe = (s, id, fid, foot, at, rel) => {
+    const line = lineKeys([[s * 10, h + 4], [s * 9, h + 5], [s * 2, h + 5]]);
+    paint(cv, clean(chainMask([[s * 9.4, h + 3.5], [s * 6, h + 4], [s * 2, h + 4.7]], [1.8, 2.4, 2.4])), id, (v, x, y) => ({ mat: line.has(key(x, y)) ? 'pale' : 'blue', rel: line.has(key(x, y)) ? rel + 1 : rel }), { inner: 0, max: 3 + rel });
+    stamp(cv, FEET[foot], at[0], at[1], fid, { rel });
+  };
+  lobe(1, ID.legF, ID.footF, 'flatBack', [0, h + 7], -1);
+  lobe(-1, ID.legN, ID.footN, 'flat', [-1, h + 4], 0);
+};
+const lotus = i => { const d = DRIFT[(i + 4) % 5], h = -15 + d;
+  return { hip: [0, h], neck: [0, h - 8.5], twist: 1, hipTwist: 0, head: { face: 'content', hair: ['down', 'up', 'rest', 'down', 'rest'][i], dx: [0, 0.5, 1, 0, -0.5][i] }, armN: { to: [-7.2, h + 1.6], bend: -1 }, armF: { to: [7.6, h + 1.6], bend: 1 },
+    hem: 1, legN: { a: [-56, 98], foot: 'flat' }, legF: { a: [56, -68], foot: 'flatBack' }, order: [crossed(h), 'torso', 'armF', 'head', 'armN'], fx: [soap(0, -21.5 + DRIFT[i], WIDE[i], TALL[i])] }; };
 const bubble = [
-  { hip: [-0.5, -15], neck: [-0.5, -22.5], head: { face: 'puff' }, armN: { a: [-18, 8] }, armF: { a: [24, 30] }, legN: { to: [-4, -2] }, legF: { to: [4, -2] }, fx: [cv => glyph(cv, ['..44..', '.4..2.', '4....2', '4....2', '.2..2.', '..22..'], 10, -23, { 4: 'I4', 2: 'I2' }, 'back', true)] },
-  { hip: [0, -14.8], neck: [2, -21.4], hipTwist: 0.7, head: { face: 'blow', hair: 'fwd' }, armN: { a: [-42, -20] }, armF: { a: [14, 34] }, legN: { to: [-4, -3], foot: 'toe' }, legF: { to: [4, -2] }, fx: [soap(20, -24, 9.3)] },
-  { hip: [0, -17], neck: [0.5, -24], head: { face: 'smile', hair: 'down' }, armN: { a: [-70, -120] }, armF: { a: [70, 120] }, legN: { a: [-62, 40], foot: 'toe' }, legF: { a: [62, -48], foot: 'toe' }, fx: [soap(0, -21.5, 20.8)] },
+  { ...STAND, ground: true, box: BOX.stand, neck: [0, -22.5], head: { face: 'puff' }, fx: [cv => glyph(cv, ['..444..', '.4...2.', '4.....2', '4.....2', '4.....2', '.2...2.', '..222..'], 11, -23, { 4: 'I4', 2: 'I2' }, 'back', true)] },
+  { ground: true, box: [1, 0, 12, 31], hip: [0, -14.8], neck: [2, -21.4], hipTwist: 0.7, head: { face: 'blow', hair: 'fwd' }, armN: { a: [-42, -20] }, armF: { a: [14, 34] }, legN: { to: [-4, -3], foot: 'toe' }, legF: { to: [4, -2] }, fx: [soap(22, -21, 12.6)] },
+  { hip: [0, -15.5], neck: [1.5, -22.7], hipTwist: 0.8, head: { face: 'smile', hair: 'down' }, armN: { a: [-70, -110] }, armF: { a: [70, 110] }, legN: { a: [-30, -50], foot: 'toe' }, legF: { a: [62, -20], foot: 'toe' }, fx: [soap(15.5, -21, 17.4)] },
   ...[0, 1, 2, 3, 4].map(lotus),
 ];
 
@@ -68,17 +79,21 @@ const seat = to => (cv, { hpN, ID }) => {
   const [x, y] = hpN, line = lineKeys([hpN, snap(ik(hpN, to, BONE.thigh, BONE.shin, 1).joint)]);
   paint(cv, clean(chainMask([[x, y], [x + 2, y]], [2.6, 2.6])), ID.legN, (v, i, j) => line.has(key(i, j)) ? 'pale' : 'blue', { inner: 0, max: 3, join: { ids: [ID.legN], upto: 99 } });
 };
-/** Slack reins: a loop from the front of his far fist (x, y) back up under it, n = extra length. */
-const reins = (x, y, n) => cv => glyph(cv, ['...22.', '.....2', '.....2', ...Array(n).fill('1....1'), '1....1', '1....1', 'o1..1o', '.o11o.', '..oo..'], x, y + (n + 8 >> 1), { 2: 'Y2', 1: 'Y1', o: 'Y0' }, 'back');
+/** Reins: one slack line from the front of his far fist forward and down to the bridle, which stays at (15, -8) while he bounces. */
+const reins = (cv, { handF: [x, y] }) => {
+  const a = [x + 1, y + 2], b = [15, -8], c = [x + 2.5, a[1] + (b[1] - a[1]) * 0.65], pt = t => a.map((v, k) => Math.round(v * (1 - t) ** 2 + 2 * c[k] * t * (1 - t) + b[k] * t * t));
+  const line = [...lineKeys(Array.from({ length: 13 }, (_, i) => pt(i / 12)))].map(unkey);
+  line.forEach(([u, v], i) => dot(cv, u, v, i < line.length * 0.6 ? 'Y2' : 'Y1'));
+};
 const ride = [[-11, -18.6, -1.5, 'up'], [-12, -20, -1, 'down'], [-13, -21, -1, 'rest'], [-12, -20, -1, 'upback']].map(([h, n, nx, hair], i) => {
   const foot = [2.5, [-3, -3, -4, -4][i]], a = [5, 2, 4, 2][i];
   return { hip: [-3, h], neck: [nx, n], twist: 0.3, hipTwist: 0.4, hem: 0, head: { hair, face: 'smile' }, armN: { a: [40 + a, 118 - a] }, armF: { a: [60 + a, 112 - a] }, legN: { to: foot, foot: 'flat' }, legF: { to: [4.5, foot[1] - 1], foot: 'flat' },
-    order: ['armF', 'legF', 'torso', 'legN', seat(foot), 'head', 'armN'], fx: [reins(11, Math.round(n) + 3, [0, 0, 1, 1][i])] };
+    order: ['armF', 'legF', 'torso', 'legN', seat(foot), 'head', 'armN'], fx: [reins] };
 });
 
 export const ANIMS = {
   climb: { label: 'Climb', group: 'air', note: 'Hand over hand, one sleepy rung at a time.', hold: 5, ground: false, box: BOX.stand, frames: climb },
-  swim: { label: 'Swim', group: 'air', note: 'A calm breaststroke: pull, kick, glide.', t: [10, 8, 6, 6, 6, 5, 5, 7], ground: false, box: BOX.swim, frames: swim },
-  bubble: { label: 'Bubble', group: 'powers', power: 'bubble', note: 'Blow a bubble, hop in, drift away.', t: [9, 9, 8, 11, 11, 11, 11, 11], seq: [0, 1, 2, 3, 4, 5, 6, 7, 3, 4, 5, 6, 7], ground: false, box: [0, -6, 16, 28], frames: bubble },
+  swim: { label: 'Swim', group: 'air', note: 'A calm breaststroke: pull, kick, glide.', t: [10, 8, 6, 6, 6, 5, 5, 7], ground: false, box: [-1, -4, 22, 14], frames: swim },
+  bubble: { label: 'Bubble', floor: true, group: 'powers', power: 'bubble', note: 'Blow a bubble, hop in, drift away.', t: [9, 9, 8, 11, 11, 11, 11, 11], seq: [0, 1, 2, 3, 4, 5, 6, 7, 3, 4, 5, 6, 7], ground: false, box: [0, -6, 16, 28], frames: bubble },
   ride: { label: 'Riding', group: 'air', note: 'Hold on tight, it is a bouncy dream.', hold: 6, ground: false, box: [0, -1, 12, 30], frames: ride },
 };

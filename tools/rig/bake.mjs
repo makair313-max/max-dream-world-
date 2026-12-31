@@ -5,6 +5,7 @@ import { W, H, OX, OY, IX } from './raster.mjs';
 import { drawMax } from './body.mjs';
 
 import '../../src/sprites/sprites.js';
+const unknown = process.argv.slice(2).find(a => a !== '--check' && !a.startsWith('--module=')); if (unknown) { console.log(`Unknown option ${unknown}. Usage: node tools/rig/bake.mjs [--check] [--module=./anims/air.mjs]`); process.exit(2); }
 const { encode } = globalThis.MAXGAME.spriteTools, only = (process.argv.find(a => a.startsWith('--module=')) || '').slice(9), checkOnly = !!only || process.argv.includes('--check');
 const { ANIMS } = await import(new URL(only || './anims.mjs', import.meta.url));
 const NAMES = globalThis.MAXGAME.palette.COLORS.map(c => c[0]);
@@ -45,11 +46,17 @@ for (const [name, a] of Object.entries(ANIMS)) for (const ceiling of a.ceilingTo
   const key = ceiling ? name + '_ceiling' : name, out = { label: ceiling ? a.label + ' (ceiling)' : a.label, group: ceiling ? 'ceiling' : a.group, note: ceiling ? '' : a.note || '', R: [], L: [], box: a.box || null };
   if (ceiling) { out.ceiling = true; out.power = 'gravity'; }
   if (a.frames.some(p => p.box)) out.boxes = a.frames.map(p => p.box || a.box); // some frames bring their own hitbox
-  for (const k of ['power', 'loop', 'seq', 'speed', 'hold', 'ground', 't', 'props']) if (a[k] !== undefined && !(ceiling && k === 'power')) out[k] = a[k];
+  for (const k of ['power', 'loop', 'seq', 'speed', 'hold', 'ground', 'floor', 'roof', 't', 'props']) if (a[k] !== undefined && !(ceiling && k === 'power')) out[k] = a[k];
   if (a.t && a.t.length !== a.frames.length) problems.push(`${key}: ${a.t.length} timings for ${a.frames.length} frames`);
   for (const flip of [false, true]) a.frames.forEach((p, i) => {
     const cv = drawMax(p, { flip, ceiling }); const e = check(key, a, i, cv, flip, ceiling);
-    if (a.box) { const [b0, by, bw, bh] = p.box || a.box, bx = flip ? -b0 : b0; if (bx - bw / 2 < e.l - 1 || bx + bw / 2 > e.r + 2 || by - bh < e.high) notes.push(`${key}[${i}]${flip ? ' L' : ' R'}: hitbox reaches past the drawing (${e.l}..${e.r}, top ${e.high})`); }
+    if (a.box) { // the hitbox has to sit on his body: inside the drawing, mostly filled, and not beside him
+      const [b0, by, bw, bh] = p.box || a.box, bx = flip ? -b0 : b0, x0 = Math.round(bx - bw / 2), hit = m => notes.push(`${key}[${i}]${flip ? ' L' : ' R'}: hitbox ${m}`); let full = 0, sum = 0, n = 0, fx0 = 99, fx1 = -99;
+      const own = new Set([1, 2, 3, 4, 5, 6, 9, 10]); // sleeves, legs, shirt, head, feet: not the pillow, props or effects
+      for (let y = -88; y < 20; y++) for (let x = -60; x < 60; x++) { const s = ((ceiling ? -y : y) + OY) * W + x + OX; if (!(cv.kind[s] >= 1 && cv.kind[s] <= 3 && own.has(cv.own[s]))) continue; if ([4, 5].includes(cv.own[s])) { sum += x; n++; } fx0 = Math.min(fx0, x); fx1 = Math.max(fx1, x); if (x >= x0 && x < x0 + bw && y <= by && y > by - bh) full++; }
+      if (n && full / (bw * bh) < 0.62) hit(`only ${Math.round(full / bw / bh * 100)}% filled by his body`);
+      if (n && Math.abs(sum / n + 0.5 - bx) > 4.5) hit(`is ${(bx - sum / n - 0.5).toFixed(1)} px beside his body`);
+    }
     let x0 = W, x1 = 0, y0 = H, y1 = 0; for (let s = 0; s < W * H; s++) if (cv.idx[s]) { const x = s % W, y = s / W | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     const w = x1 - x0 + 1, h = y1 - y0 + 1, px = new Uint8Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) px[y * w + x] = cv.idx[(y + y0) * W + x + x0];
     const f = [w, h, OX - x0, ceiling ? OY - y0 : OY - y0 + 1, encode(px)], sig = f.join('|'); if (!seen.has(sig)) { seen.set(sig, frames.length); frames.push(f); }
